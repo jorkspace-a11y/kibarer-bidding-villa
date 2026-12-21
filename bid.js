@@ -117,7 +117,8 @@ form.addEventListener('submit', e => {
 });
 $('.edit', review).addEventListener('click', () => {
   review.close();
-  amount.focus();
+  amount.focus({preventScroll:true});
+  amount.scrollIntoView({block:'center', behavior:'instant'});
 });
 review.addEventListener('close', () => {
   $('#whatsapp').removeAttribute('href');

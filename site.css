@@ -14,6 +14,7 @@
 * { box-sizing: border-box }
 [hidden], .mobile { display: none !important }
 html { background: var(--ink); scroll-behavior: smooth; scroll-padding-top: 0 }
+main :is(a,button,input,select,summary), footer :is(a,button) { scroll-margin-block-start: max(84px, 5vw) }
 body, button, input, select { font: 400 15px/1.5 Geist, Arial, sans-serif }
 body, h1, h2, h3, p, figure, ol, dl, dd { margin: 0 }
 body { color: var(--paper); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility }
@@ -287,7 +288,7 @@ dialog::backdrop { background: rgb(4 8 6 / 80%) }
   .brand, header.solid .brand { width: 106px }
   .actions { gap: 12px }
   .button { font-size: 14px; min-height: 46px; padding: 0 17px; gap: 12px }
-  .actions .button { font-size: 13px; min-height: 42px; padding: 0 14px; gap: 10px }
+  .actions .button { font-size: 13px; min-height: 44px; padding: 0 14px; gap: 10px }
   .button svg { width: 15px; height: 15px }
   .hero .shade { background: linear-gradient(#050c0b9e, #020b0966 32%, #04100d3d 60%, #050e0cc2) }
   .covers img:first-child { object-position: 57% center }
@@ -391,11 +392,43 @@ dialog::backdrop { background: rgb(4 8 6 / 80%) }
   .foot-links a,.foot-links button { font-size:14px }
 }
 @media(max-height:540px) and (orientation:landscape) {
+  :root { --pad: max(4.2vw, env(safe-area-inset-left), env(safe-area-inset-right)) }
+  main :is(a,button,input,select,summary) { scroll-margin-block-start:66px }
+  .stage { height:max(336px,106svh) }
+  .scene { min-height:330px; padding-block:64px max(14px,env(safe-area-inset-bottom)) }
+  .stage-info { display:grid; grid-template-columns:46% 1fr; gap:3% }
+  .stage-top { min-height:44px }
+  .place h2 { font-size:min(10.5vw,21svh); margin-block:.08em .02em }
+  .facts { font-size:clamp(16px,2.55vw,24px) }
+  .about p { font-size:13px; line-height:1.36; margin:0 }
+  .scene .links { margin-top:7px; gap:14px }
+  .scene .button { min-height:42px; font-size:13px; padding-inline:13px; gap:8px }
+  .photo-row { margin-top:10px; padding-top:0 }
+  .photo-row .thumbs button { width:clamp(45px,7vw,78px); height:42px }
+  .photo-row .thumbs { display:flex; gap:7px }
+  .view-caption { font-size:19px }
+  .scene .shade { background:linear-gradient(#0a0d0baa,#0a0d0b21 32%,#080a09ae 62%,#080a09db) }
+  #locations { max-height:calc(100dvh - 70px); overflow-y:auto }
+  #lightbox[open] { padding-bottom:max(6px,env(safe-area-inset-bottom)) }
+  #review { padding:14px 22px; max-height:94dvh; overflow-y:auto }
+  #review h2 { font-size:32px; margin:4px 0 10px }
+  #review .close { top:2px; right:8px }
+  #review dl { font-size:14px; gap:5px 10px; padding:9px 0 }
+  #review .note { margin:10px 0; font-size:13px }
+  #review #whatsapp { width:73%; min-height:44px; font-size:14px; margin:0; padding-inline:8px }
+  #review .edit { display:inline-flex; margin:0 0 0 4%; vertical-align:top }
   .hero-base { flex-direction:row; bottom:18px }
   .villa-names { width:auto; gap:22px }
   .villa-names button { font-size:26px }
   .gallery-foot p { display:none }
   .gallery-foot .thumbs button { width:52px; height:35px }
+}
+@media(max-height:540px) and (max-width:560px) and (orientation:landscape) {
+  .stage { height:auto }
+  .scene { min-height:480px }
+  .stage-info { display:block }
+  .about p { margin-top:10px }
+  .photo-row .thumbs button { flex:1; min-width:0 }
 }
 @media(min-width:2100px) {
   header, .button, .text-link, .expand, .foot-links a, .foot-links button, form label, .note { font-size:clamp(18px,.86vw,34px) }

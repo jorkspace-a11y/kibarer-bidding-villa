@@ -125,7 +125,12 @@ function setMenu(open) {
   menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   setLocations(false);
 }
-menu.addEventListener('click', () => setMenu(!header.classList.contains('open')));
+menu.addEventListener('click', event => {
+  const opening = !header.classList.contains('open');
+  setMenu(opening);
+  if (opening && event.detail === 0) picker.focus({preventScroll: true});
+});
+matchMedia('(max-width: 820px)').addEventListener('change', () => setMenu(false));
 picker.addEventListener('click', () => setLocations(locations.hidden));
 document.addEventListener('click', e => {
   if (e.target.closest('a') || !header.contains(e.target)) setMenu(false);
@@ -134,6 +139,12 @@ document.addEventListener('click', e => {
 document.addEventListener('focusin', e => {
   if (!header.contains(e.target)) setMenu(false);
   else if (!e.target.closest('.location-menu')) setLocations(false);
+  if (e.target.closest('main,footer') && e.target.matches(':focus-visible')) {
+    const box = e.target.getBoundingClientRect();
+    if (box.top < header.offsetHeight || box.bottom > innerHeight) {
+      e.target.scrollIntoView({block:'center', behavior:'instant'});
+    }
+  }
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
@@ -157,10 +168,13 @@ function syncMotion() {
   $('#motion').textContent = motion.matches ? 'Enable motion' : 'Reduce motion';
   requestFrame();
 }
-$('#motion').addEventListener('click', () => {
+$('#motion').addEventListener('click', event => {
+  const button = event.currentTarget;
+  const before = button.getBoundingClientRect().top;
   const reduced = document.documentElement.toggleAttribute('data-still');
   try { localStorage.setItem('villa-motion', reduced ? 'reduced' : 'full'); } catch {}
   syncMotion();
+  window.scrollBy({top:button.getBoundingClientRect().top - before, behavior:'instant'});
 });
 let featured = 0;
 let active = null;
@@ -267,14 +281,33 @@ $$('dialog').forEach(dialog => {
 // Natural scrolling drives the camera push and the title. Sections remain ordinary anchors.
 const cap = n => Math.max(0, Math.min(1, n));
 let queued = false;
+let lastViewport;
+// A rotated screen changes the heights of all the chapters before this one.
+// Hold the current villa in place without reacting to the phone keyboard or URL bar.
+function preserveChapter(h) {
+  const width = window.innerWidth;
+  if (lastViewport && width !== lastViewport.width && (width > h) !== lastViewport.wide) {
+    const stage = lightbox.open ? $('#' + galleryVilla.slug) : lastViewport.stage;
+    if (stage) {
+      const offset = lightbox.open ? 0 : Math.max(-.38, Math.min(.38, lastViewport.offset));
+      const top = window.scrollY + stage.getBoundingClientRect().top;
+      window.scrollTo({top: top + offset * h, behavior: 'instant'});
+    }
+  }
+}
 function frame() {
   queued = false;
   const h = hero.offsetHeight;
+  preserveChapter(h);
   const y = Math.max(0, -$('#top').getBoundingClientRect().top);
   const coverHold = $('#top').offsetHeight - h;
   const rects = panels.map(el => el.getBoundingClientRect());
   const i = rects.findIndex(r => r.top <= h * .48 && r.bottom > h * .48);
   active = villas[i] || null;
+  lastViewport = {
+    width: window.innerWidth, wide: window.innerWidth > h,
+    stage: panels[i], offset: i < 0 ? 0 : -rects[i].top / h
+  };
   header.classList.toggle('solid', window.scrollY > h * .65);
   $('.hero-base').style.visibility = !motion.matches && y > h * .46 ? 'hidden' : '';
   if (motion.matches) return;
