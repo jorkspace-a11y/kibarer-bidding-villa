@@ -1,0 +1,307 @@
+'use strict';
+
+const villas = [
+  {
+    slug: 'ubud', name: 'Ubud', code: 'VL2941', beds: 4, baths: 5,
+    land: '484', building: '231', tenure: 'Leasehold', term: '24 years',
+    copy: 'The open dining pavilion faces the pool. Across the water, glass doors lead straight into the bedrooms.',
+    listing: 'leasehold/ubud/villa-for-lease-in-ubud',
+    photos: [
+      ['ubud-pool.webp', 'Pool and open dining pavilion', 'ubud-3.jpg'],
+      ['ubud.jpg', 'Shaded lounge beside the pool'],
+      ['ubud-4.jpg', 'Dining table under a vaulted roof'],
+      ['ubud-5.jpg', 'Kitchen overlooking the garden'],
+      ['ubud-detail.jpg', 'Bedroom opening onto the pool'],
+      ['ubud-6.jpg', 'Bathroom with a planted courtyard']
+    ]
+  },
+  {
+    slug: 'ungasan', name: 'Ungasan', code: 'VL3187', beds: 2, baths: 2,
+    land: '400', building: '275', tenure: 'Leasehold', term: '11 years',
+    copy: 'Two en-suite bedrooms open onto the pool terrace. A thatched gazebo sits in the garden among the palms.',
+    listing: 'leasehold/bukit/stylish-two-bedroom-balinese-villa-for-lease-in-ungasan',
+    photos: [
+      ['ungasan-pool.webp', 'Pool terrace and tropical garden', 'ungasan-3.jpg'],
+      ['ungasan-front.webp', 'Thatched roof above the two bedrooms', 'ungasan.jpg'],
+      ['ungasan-detail.jpg', 'Sun loungers on the terrace'],
+      ['ungasan-4.jpg', 'Garden gazebo'],
+      ['ungasan-5.jpg', 'Open living room by the pool'],
+      ['ungasan-6.jpg', 'Double bedroom']
+    ]
+  },
+  {
+    slug: 'pejeng', name: 'Pejeng', code: 'VL3440', beds: 4, baths: 4,
+    land: '1,500', building: '405', tenure: 'Freehold', term: '',
+    copy: 'A two-storey home on 1,500 m² in Pejeng, Ubud. The upstairs lounge looks out over the garden and swimming pool.',
+    listing: 'freehold/ubud/spacious-four-bedroom-property-for-sale-in-ubud-pejeng-vl3440',
+    photos: [
+      ['pejeng-front.webp', 'Two-storey villa seen from the lawn', 'pejeng-2.jpg'],
+      ['pejeng-pool.webp', 'Swimming pool and sun terrace', 'pejeng.jpg'],
+      ['pejeng-3.jpg', 'Upstairs lounge with a pool table'],
+      ['pejeng-4.jpg', 'Sitting area under timber rafters'],
+      ['pejeng-5.jpg', 'Dining area and garden doors'],
+      ['pejeng-6.jpg', 'Timber staircase in the living room']
+    ]
+  }
+];
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
+const sources = file => {
+  const webp = file.replace(/\.jpg$/, '.webp');
+  const source = file === webp ? webp : 'full/' + webp;
+  return `assets/${source} 2048w, assets/4k/${webp} 3840w`;
+};
+const fullListing = v => 'https://www.villabalisale.com/realestate-property/for-sale/villa/' + v.listing;
+const photoIndex = new Map(villas.map(v => [v, 0]));
+const bidLink = v => `<a class="button" data-bid="${v.code}" href="#offer" aria-label="Place a bid on ${v.name}">Place a bid ${icon('diagonal')}</a>`;
+const listingLink = v => `<a class="text-link" href="${fullListing(v)}" target="_blank" rel="noopener noreferrer" aria-label="View full listing for ${v.name}">Full listing ${icon('diagonal')}</a>`;
+
+function thumbnails(v) {
+  return v.photos.map(([src, alt, thumb], i) =>
+    `<button type="button" data-index="${i}" aria-label="View ${alt.toLowerCase()}" aria-pressed="${!i}"><img loading="lazy" src="assets/${thumb || src}" alt=""></button>`
+  ).join('');
+}
+
+// All templated data comes from the static listing inventory. Form input is rendered as text.
+$('#locations').innerHTML = villas.map(v =>
+  `<a href="#${v.slug}"><img src="assets/${v.slug}.jpg" alt="">
+    <span>${v.name}<small>${v.beds} bedrooms · ${v.tenure}</small></span>${icon('arrow')}</a>`
+).join('');
+
+$('#villas').innerHTML = villas.map((v,i) => `
+  <section class="stage" id="${v.slug}" aria-labelledby="${v.slug}-heading">
+    <div class="scene">
+      <img class="scene-image" loading="lazy" alt="${v.photos[0][1]}" src="assets/${v.photos[0][0]}" srcset="${sources(v.photos[0][0])}" sizes="100vw">
+      <div class="shade"></div>
+      <div class="stage-top">
+        <span class="eyebrow">${v.code}</span>
+        <button type="button" class="expand" aria-label="Enlarge ${v.name} photos">${icon('expand')} View photos</button>
+      </div>
+      <div class="stage-info">
+        <div class="place">
+          <p class="eyebrow">${v.tenure}${v.term ? ' · ' + v.term : ''}</p>
+          <h2 id="${v.slug}-heading">${v.name}</h2>
+          <p class="facts">${v.beds} bedrooms &nbsp;·&nbsp; ${v.baths} bathrooms &nbsp;·&nbsp; ${v.land} m² land</p>
+        </div>
+        <div class="about">
+          <p>${v.copy}</p>
+          <div class="links">${bidLink(v)} ${listingLink(v)}</div>
+        </div>
+      </div>
+      <div class="photo-row">
+        <div class="thumbs">${thumbnails(v)}</div>
+        <p class="view-caption" aria-live="polite">${v.photos[0][1]}</p>
+      </div>
+    </div>
+  </section>`).join('');
+
+const rows = [
+  ['Bedrooms', v => v.beds], ['Bathrooms', v => v.baths],
+  ['Land', v => v.land + ' m²'], ['Building', v => v.building + ' m²'],
+  ['Tenure', v => v.tenure + (v.term ? `<span class="term">${v.term}</span>` : '')]
+];
+$('#comparison').innerHTML = `<table>
+  <caption class="sr-only">Villa specifications and listing links</caption>
+  <thead><tr><td></td>${villas.map(v => `<th scope="col"><a href="#${v.slug}">
+    <span class="picture"><img src="assets/${v.slug}.jpg" loading="lazy" alt=""></span>
+    <span>${v.name} ${icon('diagonal')}</span><small>${v.code}</small></a></th>`).join('')}</tr></thead>
+  <tbody>${rows.map(([label,read]) => `<tr><th scope="row">${label}</th>${villas.map(v => `<td>${read(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+  <tfoot><tr><td></td>${villas.map(v => `<td>${bidLink(v)}${listingLink(v)}</td>`).join('')}</tr></tfoot>
+</table>`;
+
+const header = $('#header');
+const menu = $('#menu');
+const picker = $('#picker');
+const locations = $('#locations');
+function setLocations(open) {
+  picker.setAttribute('aria-expanded', String(open));
+  locations.hidden = !open;
+}
+function setMenu(open) {
+  header.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  setLocations(false);
+}
+menu.addEventListener('click', () => setMenu(!header.classList.contains('open')));
+picker.addEventListener('click', () => setLocations(locations.hidden));
+document.addEventListener('click', e => {
+  if (e.target.closest('a') || !header.contains(e.target)) setMenu(false);
+  else if (!e.target.closest('.location-menu')) setLocations(false);
+});
+document.addEventListener('focusin', e => {
+  if (!header.contains(e.target)) setMenu(false);
+  else if (!e.target.closest('.location-menu')) setLocations(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!locations.hidden) {
+    setLocations(false);
+    picker.focus();
+  } else if (header.classList.contains('open')) {
+    setMenu(false);
+    menu.focus();
+  }
+});
+
+const hero = $('.hero');
+const covers = $$('.covers img');
+const panels = villas.map(v => $('#' + v.slug));
+const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const motion = { get matches() { return document.documentElement.hasAttribute('data-still') || systemMotion.matches; } };
+$('#year').textContent = new Date().getFullYear();
+function syncMotion() {
+  $('#motion').hidden = systemMotion.matches;
+  $('#motion').textContent = motion.matches ? 'Enable motion' : 'Reduce motion';
+  requestFrame();
+}
+$('#motion').addEventListener('click', () => {
+  const reduced = document.documentElement.toggleAttribute('data-still');
+  try { localStorage.setItem('villa-motion', reduced ? 'reduced' : 'full'); } catch {}
+  syncMotion();
+});
+let featured = 0;
+let active = null;
+
+// A swipe changes the visible image only when horizontal intent is clear.
+function swipe(element, move) {
+  let start;
+  element.addEventListener('touchstart', e => {
+    start = e.touches.length === 1 && !e.target.closest('a,button,.thumbs') ? e.touches[0] : null;
+  }, {passive: true});
+  element.addEventListener('touchend', e => {
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.clientX;
+    const dy = e.changedTouches[0].clientY - start.clientY;
+    if (Math.abs(dx) > Math.max(40, Math.abs(dy) * 1.5)) move(dx < 0 ? 1 : -1);
+    start = null;
+  }, {passive: true});
+}
+
+function changeCover(delta) {
+  featured = (featured + delta + villas.length) % villas.length;
+  const v = villas[featured];
+  covers.forEach((el, i) => {
+    el.classList.toggle('current', i === featured);
+    el.setAttribute('aria-hidden', String(i !== featured));
+  });
+  $$('.villa-names button').forEach((button,i) => button.setAttribute('aria-pressed', String(i === featured)));
+  $('#explore').textContent = 'Explore ' + v.name;
+  $('#explore').hash = v.slug;
+  // Scrolling and the explore link both take the visitor to the chosen villa first.
+  villas.forEach((_,i) => $('#villas').append(panels[(i + featured) % villas.length]));
+  frame();
+}
+$$('.villa-names button').forEach((button,i) => {
+  button.addEventListener('click', () => changeCover(i - featured));
+});
+swipe(hero, changeCover);
+
+const lightbox = $('#lightbox');
+let galleryVilla;
+function updatePhoto(v, index) {
+  const current = (index + v.photos.length) % v.photos.length;
+  photoIndex.set(v, current);
+  const [src, alt] = v.photos[current];
+  const stage = $('#' + v.slug);
+  const img = $('.scene-image', stage);
+  const path = 'assets/' + src;
+  if (path !== img.getAttribute('src')) {
+    img.srcset = sources(src);
+    img.src = path;
+    img.alt = alt;
+    if (!motion.matches) img.animate([{opacity: .55}, {opacity: 1}], {duration: 350});
+  }
+  $('.view-caption', stage).textContent = alt;
+  const mark = root => $$('.thumbs button', root).forEach((btn,i) => btn.setAttribute('aria-pressed', String(i === current)));
+  mark(stage);
+  if (lightbox.open && v === galleryVilla) {
+    const large = $('.gallery-screen img');
+    large.srcset = sources(src);
+    large.src = path;
+    large.alt = alt;
+    $('.gallery-foot p').textContent = alt;
+    mark(lightbox);
+  }
+}
+function movePhoto(v, step) { updatePhoto(v, photoIndex.get(v) + step); }
+function galleryControls(root, currentVilla) {
+  root.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const v = currentVilla();
+    if (btn.matches('[data-index]')) updatePhoto(v, Number(btn.dataset.index));
+    if (btn.matches('.expand')) {
+      galleryVilla = v;
+      $('.thumbs', lightbox).innerHTML = thumbnails(v);
+      $('#gallery-title').textContent = v.name + ' · ' + v.code;
+      lightbox.showModal();
+      updatePhoto(v, photoIndex.get(v));
+    }
+  });
+  swipe(root, step => movePhoto(currentVilla(), step));
+}
+panels.forEach((panel,i) => galleryControls(panel, () => villas[i]));
+galleryControls(lightbox, () => galleryVilla);
+document.addEventListener('keydown', e => {
+  if (!['ArrowLeft','ArrowRight'].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey ||
+      e.target.closest('input,select,textarea,#review,header')) return;
+  const step = e.key === 'ArrowLeft' ? -1 : 1;
+  if (lightbox.open) movePhoto(galleryVilla, step);
+  else if (active) movePhoto(active, step);
+  else if (window.scrollY < hero.offsetHeight / 2) changeCover(step);
+  else return;
+  e.preventDefault();
+});
+$$('dialog').forEach(dialog => {
+  $('.close', dialog).addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', e => {
+    if (e.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close();
+  });
+});
+
+// Natural scrolling drives the camera push and the title. Sections remain ordinary anchors.
+const cap = n => Math.max(0, Math.min(1, n));
+let queued = false;
+function frame() {
+  queued = false;
+  const h = hero.offsetHeight;
+  const y = Math.max(0, -$('#top').getBoundingClientRect().top);
+  const coverHold = $('#top').offsetHeight - h;
+  const rects = panels.map(el => el.getBoundingClientRect());
+  const i = rects.findIndex(r => r.top <= h * .48 && r.bottom > h * .48);
+  active = villas[i] || null;
+  header.classList.toggle('solid', window.scrollY > h * .65);
+  $('.hero-base').style.visibility = !motion.matches && y > h * .46 ? 'hidden' : '';
+  if (motion.matches) return;
+  const t = cap(y / h);
+  hero.style.setProperty('--progress', t);
+  hero.style.setProperty('--fade', cap(1 - t * 2.2));
+  hero.style.setProperty('--drift', cap((y - coverHold) / h) * .84);
+  rects.forEach((r, index) => {
+    if (r.top > h || r.bottom < 0) return;
+    const entering = cap(r.top / r.height);
+    const leaving = cap(-r.top / r.height);
+    const drift = cap((h - r.bottom) / h) * .78 - entering * .44;
+    panels[index].style.setProperty('--enter', entering);
+    panels[index].style.setProperty('--exit', leaving);
+    panels[index].style.setProperty('--drift', drift);
+  });
+}
+function requestFrame() {
+  if (!queued) {
+    queued = true;
+    requestAnimationFrame(frame);
+  }
+}
+window.addEventListener('scroll', requestFrame, {passive: true});
+window.addEventListener('resize', requestFrame);
+systemMotion.addEventListener('change', syncMotion);
+syncMotion();
+window.addEventListener('pageshow', frame);
+window.addEventListener('load', frame);
+frame();
