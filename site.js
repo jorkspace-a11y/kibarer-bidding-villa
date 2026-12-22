@@ -4,7 +4,7 @@ const villas = [
   {
     slug: 'ubud', name: 'Ubud', code: 'VL2941', beds: 4, baths: 5, guideIdr: 6_430_000_000,
     land: '484', building: '231', tenure: 'Leasehold', term: '24 years',
-    copy: 'The open dining pavilion faces the pool. Across the water, glass doors lead straight into the bedrooms.',
+    copy: 'Slide open the bedroom doors and step onto the pool deck.',
     listing: 'leasehold/ubud/villa-for-lease-in-ubud',
     photos: [
       ['ubud-pool.webp', 'Pool and open dining pavilion', 'ubud-3.jpg'],
@@ -18,7 +18,7 @@ const villas = [
   {
     slug: 'ungasan', name: 'Ungasan', code: 'VL3187', beds: 2, baths: 2, guideIdr: 1_280_000_000,
     land: '400', building: '275', tenure: 'Leasehold', term: '11 years',
-    copy: 'Two en-suite bedrooms open onto the pool terrace. A thatched gazebo sits in the garden among the palms.',
+    copy: 'Stepping stones lead to a thatched gazebo tucked among the palms.',
     listing: 'leasehold/bukit/stylish-two-bedroom-balinese-villa-for-lease-in-ungasan',
     photos: [
       ['ungasan-pool.webp', 'Pool terrace and tropical garden', 'ungasan-3.jpg'],
@@ -32,7 +32,7 @@ const villas = [
   {
     slug: 'pejeng', name: 'Pejeng', code: 'VL3440', beds: 4, baths: 4, guideIdr: 9_810_000_000,
     land: '1,500', building: '405', tenure: 'Freehold', term: '',
-    copy: 'A two-storey home on 1,500 m² in Pejeng, Ubud. The upstairs lounge looks out over the garden and swimming pool.',
+    copy: 'Play a game of pool in the open-air lounge upstairs.',
     listing: 'freehold/ubud/spacious-four-bedroom-property-for-sale-in-ubud-pejeng-vl3440',
     photos: [
       ['pejeng-front.webp', 'Two-storey villa seen from the lawn', 'pejeng-2.jpg'],
@@ -96,7 +96,7 @@ $('#villas').innerHTML = villas.map((v,i) => `
           <p class="facts">${v.beds} bedrooms &nbsp;·&nbsp; ${v.baths} bathrooms &nbsp;·&nbsp; ${v.land} m² land</p>
         </div>
         <div class="about">
-          <div class="villa-price">Indicative price <span>Rp ${billions(v)} billion</span></div>
+          <div class="villa-price">Consider a bid around <span>Rp ${billions(v)} billion</span></div>
           <p>${v.copy}</p>
           <div class="links">${bidLink(v)} ${listingLink(v)}</div>
         </div>
