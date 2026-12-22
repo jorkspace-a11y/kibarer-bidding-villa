@@ -99,7 +99,7 @@ function createVillaPicker() {
     items.forEach((item, i) => {
       const v = villas[i];
       const [src, , thumb] = v.photos[photoIndex.get(v)];
-      $('img', item).src = 'assets/' + (thumb || src);
+      $('img', item).src = 'assets/thumb-' + photoFile(thumb || src);
     });
     options.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
@@ -180,6 +180,8 @@ function chooseVilla(code) {
   price.textContent = v?.openingIdr ? 'Rp ' + v.openingIdr.map(formatIDR.format).join(' – ') : '';
   animateFigures(price, previous);
   $('#asking-price').textContent = v ? 'Seller’s asking price Rp ' + formatIDR.format(v.askingIdr) : '';
+  explorer.setProperty(v);
+  explorer.refresh();
   if (!v) return;
   previewVilla(v, photoIndex.get(v));
   $('#chosen figcaption').textContent = `${v.name} · ${v.code} · ${v.tenure}${v.term ? ' · ' + v.term : ''}`;
@@ -208,9 +210,107 @@ $$('[data-bid],#main-bid').forEach(link => link.addEventListener('click', () => 
 }));
 window.addEventListener('pageshow', () => chooseVilla(villa.value));
 
-const fields = $$('input,select', form);
+const fields = $$('input:not([type="range"]),select', form);
 const digits = () => amount.value.trim().replace(/[.,\s]/g, '');
 const wholeRupiah = /^(?:\d+|\d{1,3}([.,\s])\d{3}(?:\1\d{3})*)$/;
+
+// The slider explores a neighborhood of the published prices. Only #amount
+// supplies a bid. A pointer resting on the track never creates an offer.
+function createOfferExplorer() {
+  const entry = document.createElement('div');
+  const label = amount.closest('label');
+  label.before(entry);
+  entry.append(label);
+  const panel = document.createElement('div');
+  panel.className = 'offer-explorer';
+  panel.hidden = true;
+  panel.innerHTML = `
+    <div class="offer-scale">
+      <span class="offer-rail" aria-hidden="true"></span>
+      <input id="offer-slider" type="range" step="1000000" aria-label="Adjust your offer in rupiah" aria-describedby="guide">
+    </div>
+    <div class="offer-legend" aria-hidden="true"><span>Opening range</span><span>Asking price</span></div>
+    <p id="offer-difference" role="status" aria-atomic="true"></p>
+    <details id="offer-breakdown" hidden>
+      <summary>Price breakdown</summary>
+      <dl></dl>
+    </details>`;
+  entry.append(panel);
+  const slider = $('#offer-slider', panel);
+  const delta = $('#offer-difference', panel);
+  const breakdown = $('#offer-breakdown', panel);
+  const list = $('dl', breakdown);
+  const percent = new Intl.NumberFormat('en', {maximumFractionDigits:2});
+  const step = Number(slider.step);
+  const currency = n => 'Rp ' + formatIDR.format(n);
+  let property;
+  let ratios = [];
+
+  function setProperty(v) {
+    if (property === v) return;
+    property = v;
+    panel.hidden = !v?.openingIdr;
+    breakdown.open = false;
+    if (panel.hidden) return;
+    const [low, high] = v.openingIdr;
+    const min = Math.max(Math.ceil(minimumOffer / step), Math.floor((2 * low - v.askingIdr) / step)) * step;
+    const max = Math.ceil((2 * v.askingIdr - high) / step) * step;
+    const fraction = n => 100 * (n - min) / (max - min) + '%';
+    slider.min = min;
+    slider.max = max;
+    panel.style.setProperty('--band-left', fraction(low));
+    panel.style.setProperty('--band-right', fraction(high));
+    panel.style.setProperty('--ask', fraction(v.askingIdr));
+    list.replaceChildren();
+    ratios = [];
+    function addRatio(label, denominator, unit) {
+      if (!(denominator > 0)) return;
+      const name = document.createElement('dt');
+      const value = document.createElement('dd');
+      name.textContent = label;
+      list.append(name, value);
+      ratios.push({value, denominator, unit});
+    }
+    addRatio('Land · ' + v.land + ' m²', Number(v.land.replaceAll(',', '')), 'm²');
+    addRatio('Building · ' + v.building + ' m²', Number(v.building.replaceAll(',', '')), 'm²');
+    if (v.tenure === 'Leasehold') addRatio('Lease · ' + v.term, parseInt(v.term, 10), 'year');
+  }
+
+  function refresh() {
+    if (panel.hidden) return;
+    const offer = validate(amount) ? null : Number(digits());
+    const ask = property.askingIdr;
+    const [low, high] = property.openingIdr;
+    const outside = offer && (offer < Number(slider.min) || offer > Number(slider.max));
+    slider.value = offer ?? (low + high) / 2;
+    panel.classList.toggle('has-amount', !!offer && !outside);
+    slider.setAttribute('aria-valuetext', !offer ? 'No offer entered' :
+      currency(offer) + (outside ? ', outside the slider range' : ''));
+    breakdown.hidden = !offer;
+    if (!offer) {
+      delta.textContent = '';
+      return;
+    }
+    const difference = Math.abs(offer - ask);
+    const pct = difference / ask * 100;
+    const share = pct < .01 ? '<0.01' : percent.format(pct);
+    delta.textContent = !difference ? 'At asking price · Rp 0 difference (0%)' :
+      currency(difference) + ' (' + share + '%) ' + (offer < ask ? 'below' : 'above') + ' asking';
+    for (const {value, denominator, unit} of ratios) {
+      value.textContent = currency(Math.round(offer / denominator)) + ' / ' + unit;
+    }
+  }
+  slider.addEventListener('input', () => {
+    if (pending || panel.hidden) return;
+    const n = slider.valueAsNumber;
+    const ask = property.askingIdr;
+    // One stop maps to the seller's exact figure, including the final rupiah.
+    amount.value = formatIDR.format(n === Math.round(ask / step) * step ? ask : n);
+    amount.dispatchEvent(new Event('input', {bubbles:true}));
+  });
+  return {setProperty, refresh, slider};
+}
+const explorer = createOfferExplorer();
 
 // Regroup only existing separators that we own. Malformed paste, decimal
 // amounts and mixed units stay visible for the original validator to reject.
@@ -275,6 +375,7 @@ for (const field of fields) {
     statusText.textContent = '';
     resetHandoff();
     setError(field, '');
+    if (field === amount) explorer.refresh();
   });
   field.addEventListener('blur', () => {
     if (!field.value) return;
@@ -334,7 +435,7 @@ function showReceipt(result, offer) {
 function setPending(busy) {
   pending = busy;
   form.setAttribute('aria-busy', String(busy));
-  for (const control of [...fields, villaPicker.trigger, submit]) control.disabled = busy;
+  for (const control of [...fields, villaPicker.trigger, explorer.slider, submit]) control.disabled = busy;
   action.textContent = busy ? 'Submitting…' : 'Submit my offer';
 }
 
@@ -380,6 +481,7 @@ async function sendOffer(offer) {
   showReceipt(result, offer);
   drafts.delete(offer.villaCode);
   amount.value = '';
+  explorer.refresh();
 }
 
 form.addEventListener('submit', e => {

@@ -8,7 +8,7 @@
   <title>Bid on a Villa in Bali | Kibarer Property</title>
   <meta name="description" content="Explore three villas in Ubud, Ungasan and Pejeng. Compare the properties and make a private offer through Kibarer Property.">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/portrait/hero.webp" media="(max-aspect-ratio: 3/4)" as="image" fetchpriority="high">
+  <link rel="preload" media="(max-aspect-ratio: 3/4)" as="image" imagesrcset="assets/portrait/hero-768.webp 768w, assets/portrait/hero-1344.webp 1344w, assets/portrait/hero.webp 2160w" imagesizes="(max-aspect-ratio: 2/3) 74vh, 110vw" fetchpriority="high">
   <link rel="preload" href="assets/hero.webp" media="not all and (max-aspect-ratio: 3/4)" imagesrcset="assets/hero.webp 2048w, assets/4k/hero.webp?v=2 3840w" imagesizes="(max-aspect-ratio: 3/2) 150vh, 100vw" as="image" fetchpriority="high">
   <script>
     // Resolve the preference before the first paint, including a site-specific opt-in.
@@ -25,15 +25,15 @@
   <link rel="preload" href="assets/0.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/3.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/type.css">
-  <link rel="stylesheet" href="site.css?v=9">
-  <link rel="stylesheet" href="motion.css?v=9">
-  <link rel="stylesheet" href="gallery.css?v=9">
-  <link rel="stylesheet" href="editorial.css?v=9">
-  <link rel="stylesheet" href="offer.css?v=9">
-  <script defer src="site.js?v=9"></script>
-  <script defer src="gallery.js?v=9"></script>
-  <script defer src="bid.js?v=9"></script>
-  <script defer src="editorial.js?v=9"></script>
+  <link rel="stylesheet" href="site.css?v=10">
+  <link rel="stylesheet" href="motion.css?v=10">
+  <link rel="stylesheet" href="gallery.css?v=10">
+  <link rel="stylesheet" href="editorial.css?v=10">
+  <link rel="stylesheet" href="offer.css?v=10">
+  <script defer src="site.js?v=10"></script>
+  <script defer src="gallery.js?v=10"></script>
+  <script defer src="bid.js?v=10"></script>
+  <script defer src="editorial.js?v=10"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -70,15 +70,15 @@
       <section class="hero" aria-labelledby="title" aria-roledescription="carousel">
         <div class="covers">
           <picture>
-            <source media="(max-aspect-ratio: 3/4)" srcset="assets/portrait/hero.webp">
+            <source media="(max-aspect-ratio: 3/4)" sizes="(max-aspect-ratio: 2/3) 74vh, 110vw" srcset="assets/portrait/hero-768.webp 768w, assets/portrait/hero-1344.webp 1344w, assets/portrait/hero.webp 2160w">
             <img class="current" width="2048" height="1366" src="assets/hero.webp" srcset="assets/hero.webp 2048w, assets/4k/hero.webp?v=2 3840w" sizes="(max-aspect-ratio: 3/2) 150vh, 100vw" fetchpriority="high" alt="Pool between the bedrooms and the dining pavilion in Ubud">
           </picture>
           <picture>
-            <source media="(max-aspect-ratio: 3/4)" srcset="assets/portrait/ungasan-front.webp">
+            <source media="(max-aspect-ratio: 3/4)" sizes="(max-aspect-ratio: 2/3) 74vh, 110vw" srcset="assets/portrait/ungasan-front-768.webp 768w, assets/portrait/ungasan-front-1344.webp 1344w, assets/portrait/ungasan-front.webp 2160w">
             <img width="2048" height="1180" src="assets/ungasan-front.webp" srcset="assets/ungasan-front.webp 2048w, assets/4k/ungasan-front.webp?v=2 3840w" sizes="(max-aspect-ratio: 100/58) 174vh, 100vw" fetchpriority="low" aria-hidden="true" alt="Thatched roof and pool terrace in Ungasan">
           </picture>
           <picture>
-            <source media="(max-aspect-ratio: 3/4)" srcset="assets/portrait/pejeng-pool.webp">
+            <source media="(max-aspect-ratio: 3/4)" sizes="(max-aspect-ratio: 2/3) 74vh, 110vw" srcset="assets/portrait/pejeng-pool-768.webp 768w, assets/portrait/pejeng-pool-1344.webp 1344w, assets/portrait/pejeng-pool.webp 2160w">
             <img width="2048" height="1365" src="assets/pejeng-pool.webp" srcset="assets/pejeng-pool.webp 2048w, assets/4k/pejeng-pool.webp?v=2 3840w" sizes="(max-aspect-ratio: 3/2) 150vh, 100vw" fetchpriority="low" aria-hidden="true" alt="Pool and garden at the two-storey Pejeng villa">
           </picture>
         </div>
@@ -150,6 +150,13 @@
           <p id="bid-status" role="alert"></p>
         </div>
       </form>
+    </section>
+    <section id="viewing" aria-labelledby="viewing-title">
+      <img src="assets/full/ubud-4.webp" alt="Dining table under a vaulted roof" loading="lazy" decoding="async">
+      <div>
+        <h2 id="viewing-title">Visit the <em>Ubud</em> villa.</h2>
+        <a target="_blank" rel="noopener noreferrer" class="text-link" href="https://wa.me/6287700151000">Arrange a viewing <svg><use href="#diagonal"/></svg></a>
+      </div>
     </section>
   </main>
   <footer id="contact">

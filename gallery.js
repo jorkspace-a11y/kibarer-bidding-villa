@@ -7,16 +7,82 @@ let galleryVilla;
   const large = $('.gallery-screen img', lightbox);
   const ease = 'cubic-bezier(.65,.02,.16,1)';
   const turns = new Map();
-  let flight, opener, closing = false;
+  let flight, opener, returnTarget, closing = false;
+
+  const screen = $('.gallery-screen', lightbox);
+  const closeButton = $('.close', lightbox);
+  closeButton.autofocus = true;
+  const zoomButton = document.createElement('button');
+  zoomButton.type = 'button';
+  zoomButton.className = 'gallery-zoom';
+  zoomButton.textContent = 'Zoom in';
+  zoomButton.setAttribute('aria-keyshortcuts', 'Plus Minus 0');
+  const zoomHelp = document.createElement('span');
+  zoomHelp.id = 'zoom-help';
+  zoomHelp.className = 'sr-only';
+  zoomHelp.textContent = 'Press plus to enlarge, then drag or use the arrow keys to pan. Press minus or zero to fit.';
+  zoomButton.setAttribute('aria-describedby', zoomHelp.id);
+  closeButton.before(zoomButton, zoomHelp);
+
+  // Pan the fitted photograph, excluding any letterboxing from its bounds.
+  // The shared-element flight needs the untransformed image box at both ends.
+  let zoom, zoomMotion, lastTap, lastPointer;
+  function panTo(x, y) {
+    zoom.x = Math.max(-zoom.limitX, Math.min(zoom.limitX, x));
+    zoom.y = Math.max(-zoom.limitY, Math.min(zoom.limitY, y));
+    large.style.transform = 'translate(' + (zoom.x - zoom.cx) + 'px,' + (zoom.y - zoom.cy) + 'px) scale(2)';
+  }
+  function fitPhoto() {
+    zoomMotion?.cancel();
+    zoomMotion = zoom = lastTap = null;
+    large.style.transform = '';
+    screen.classList.remove('enlarged');
+    zoomButton.textContent = 'Zoom in';
+  }
+  function setZoom(enlarge, point) {
+    if (closing || !lightbox.open || !lightbox.classList.contains('is-ready') ||
+        !large.naturalWidth || !!zoom === enlarge) return;
+    if (flight) settle();
+    stopTurn(large);
+    const from = getComputedStyle(large).transform;
+    fitPhoto();
+    if (enlarge) {
+      const box = screen.getBoundingClientRect();
+      const fit = Math.min(box.width / large.naturalWidth, box.height / large.naturalHeight);
+      zoom = {
+        cx:box.width / 2, cy:box.height / 2,
+        limitX:Math.max(0, large.naturalWidth * fit - box.width / 2),
+        limitY:Math.max(0, large.naturalHeight * fit - box.height / 2)
+      };
+      screen.classList.add('enlarged');
+      zoomButton.textContent = 'Zoom out';
+      panTo(point ? box.left + zoom.cx - point.clientX : 0, point ? box.top + zoom.cy - point.clientY : 0);
+    }
+    if (motion.matches) return;
+    screen.classList.add('enlarged');
+    zoomMotion = large.animate([{transform:from}, {transform:large.style.transform || 'none'}],
+      {duration:enlarge ? 340 : 240, easing:'cubic-bezier(.22,.7,.2,1)'});
+    zoomMotion.onfinish = e => {
+      if (e.target !== zoomMotion) return;
+      zoomMotion = null;
+      if (!zoom) screen.classList.remove('enlarged');
+    };
+  }
+  zoomButton.addEventListener('click', () => setZoom(!zoom));
+  screen.addEventListener('dblclick', e => {
+    if (lastPointer !== 'touch') setZoom(!zoom, e);
+  });
 
   function mark(strip, animate = false) {
     const button = $('[aria-pressed="true"]', strip);
-    if (!button || !button.offsetWidth) return;
+    if (!button) return;
+    const {offsetLeft, offsetTop, offsetWidth, offsetHeight} = button;
+    if (!offsetWidth) return;
     strip.classList.toggle('tracking', animate);
-    strip.style.setProperty('--thumb-x', button.offsetLeft + 'px');
-    strip.style.setProperty('--thumb-y', button.offsetTop + 'px');
-    strip.style.setProperty('--thumb-w', button.offsetWidth + 'px');
-    strip.style.setProperty('--thumb-h', button.offsetHeight + 'px');
+    strip.style.setProperty('--thumb-x', offsetLeft + 'px');
+    strip.style.setProperty('--thumb-y', offsetTop + 'px');
+    strip.style.setProperty('--thumb-w', offsetWidth + 'px');
+    strip.style.setProperty('--thumb-h', offsetHeight + 'px');
   }
   const sizes = new ResizeObserver(entries => entries.forEach(({target}) => mark(target)));
   $$('.thumbs').forEach(strip => sizes.observe(strip));
@@ -46,8 +112,10 @@ let galleryVilla;
       const [src] = v.photos[(photoIndex.get(v) + offset + v.photos.length) % v.photos.length];
       const next = new Image();
       next.fetchPriority = 'low';
-      if (!full && matchMedia('(max-aspect-ratio:3/4)').matches) next.src = portrait(src);
-      else {
+      if (!full && matchMedia('(max-aspect-ratio:3/4)').matches) {
+        next.sizes = portraitSizes;
+        next.srcset = portrait(src);
+      } else {
         next.sizes = full ? '100vw' : sceneSizes;
         next.srcset = sources(src);
       }
@@ -86,7 +154,11 @@ let galleryVilla;
       img.after(layer);
       turn = {layer};
     }
-    if (stage) img.previousElementSibling.srcset = portrait(src);
+    if (stage) {
+      const first = panels.indexOf(img.closest('.stage'));
+      img.parentElement.style.backgroundImage = src === villas[first].photos[0][0] ? '' : 'none';
+      img.previousElementSibling.srcset = portrait(src);
+    }
     img.srcset = sources(src);
     img.src = 'assets/' + src;
     img.alt = alt;
@@ -118,6 +190,7 @@ let galleryVilla;
     setPhoto($('.scene-image', stage), src, alt, full ? 0 : direction);
     label(stage, current, alt, full ? 0 : direction);
     if (full) {
+      fitPhoto();
       settle();
       setPhoto(large, src, alt, direction);
       label(lightbox, current, alt, direction);
@@ -129,8 +202,14 @@ let galleryVilla;
   // The full frame and the scene use different fits. Project the full
   // photograph onto the exact cover crop, including the scene's scroll zoom.
   function sharedFrame() {
-    const img = $('.scene-image', opener.closest('.scene'));
-    const scene = img.closest('.scene').getBoundingClientRect();
+    const stageImage = $('.scene-image', opener.closest('.scene'));
+    const exposure = stageImage.closest('.exposure').getBoundingClientRect();
+    // A detail below the scene can be the only visible source. If both
+    // are visible on return, follow the photo now selected in the scene.
+    const fromDetail = returnTarget.matches('.companion') && returnTarget.getClientRects().length &&
+      (!closing || exposure.bottom < $('#header').offsetHeight || exposure.top >= innerHeight);
+    const img = fromDetail ? $('img', returnTarget) : stageImage;
+    const scene = fromDetail ? returnTarget.getBoundingClientRect() : exposure;
     const cover = img.getBoundingClientRect();
     const target = large.getBoundingClientRect();
     const ratio = large.naturalWidth / large.naturalHeight;
@@ -157,7 +236,8 @@ let galleryVilla;
     if (closing) {
       closing = false;
       lightbox.close();
-      opener.focus({preventScroll:true});
+      (returnTarget.getClientRects().length ? returnTarget : opener).focus({preventScroll:true});
+      restoreGalleryPosition();
     }
   }
 
@@ -176,15 +256,18 @@ let galleryVilla;
     flight.onfinish = settle;
   }
 
-  async function openGallery(v, button) {
+  async function openGallery(v, button, source = button) {
+    fitPhoto();
     galleryVilla = v;
     opener = button;
+    returnTarget = source;
     const current = photoIndex.get(v);
     stopTurn($('.scene-image', button.closest('.scene')));
     $('.thumbs', lightbox).innerHTML = thumbnails(v);
     $('#gallery-title').textContent = v.name + ' · ' + v.code;
     lightbox.dataset.villa = v.slug;
     lightbox.classList.add('is-loading');
+    saveGalleryPosition(button.closest('.stage'));
     lightbox.showModal();
     const [src, alt] = v.photos[current];
     setPhoto(large, src, alt, 0);
@@ -194,9 +277,14 @@ let galleryVilla;
     transition();
     warm(v, true);
   }
-  function closeGallery() {
+  async function closeGallery() {
     if (closing || !lightbox.open) return;
+    if (zoom) setZoom(false);
     closing = true;
+    if (zoomMotion) {
+      try { await zoomMotion.finished; } catch { /* Resize or reduced motion stopped the zoom. */ }
+    }
+    fitPhoto();
     stopTurn(large);
     if (lightbox.classList.contains('is-loading') || !large.complete) settle();
     else transition();
@@ -210,26 +298,51 @@ let galleryVilla;
       const v = currentVilla();
       if (btn.matches('[data-index]')) {
         const index = Number(btn.dataset.index);
+        if (btn.matches('.companion')) {
+          select(v, index, 0);
+          openGallery(v, $('.expand', container), btn);
+          return;
+        }
         select(v, index, Math.sign(index - photoIndex.get(v)));
       }
       if (btn.matches('.expand')) openGallery(v, btn);
     });
-    swipe(container, step => move(currentVilla(), step));
-    const surface = $('.scene', container) || container;
+    const full = container === lightbox;
+    swipe(container, step => {
+      if (!full || !zoom) move(currentVilla(), step);
+    });
+    const surface = full ? screen : $('.scene', container);
     let drag;
     surface.addEventListener('pointerdown', e => {
-      if (e.pointerType === 'touch' || e.button || !e.isPrimary ||
+      if (full) lastPointer = e.pointerType;
+      if (!e.isPrimary) { drag = lastTap = null; return; }
+      if ((!full && e.pointerType === 'touch') || e.button ||
           e.target.closest('button, a, p, h2, .thumbs, .villa-price')) return;
-      e.preventDefault();
-      drag = {x:e.clientX, y:e.clientY, id:e.pointerId};
+      if (e.pointerType !== 'touch') e.preventDefault();
+      const panning = full && zoom;
+      if (panning) zoomMotion?.finish();
+      drag = {x:e.clientX, y:e.clientY, id:e.pointerId, panning, left:zoom?.x, top:zoom?.y, time:e.timeStamp};
       surface.setPointerCapture(e.pointerId);
-      surface.classList.add('is-dragging');
+      if (panning || e.pointerType !== 'touch') surface.classList.add('is-dragging');
+    });
+    surface.addEventListener('pointermove', e => {
+      if (!zoom || drag?.id !== e.pointerId || drag.panning !== zoom) return;
+      panTo(drag.left + e.clientX - drag.x, drag.top + e.clientY - drag.y);
     });
     surface.addEventListener('pointerup', e => {
       if (drag?.id !== e.pointerId) return;
       const dx = e.clientX - drag.x;
-      if (Math.abs(dx) > Math.max(38, Math.abs(e.clientY - drag.y) * 1.5)) move(currentVilla(), dx < 0 ? 1 : -1);
+      const dy = e.clientY - drag.y;
+      if (e.pointerType === 'touch') {
+        if (e.timeStamp - drag.time > 300 || Math.hypot(dx,dy) > 9) lastTap = null;
+        else if (lastTap && e.timeStamp - lastTap.timeStamp < 330 &&
+                 Math.hypot(e.clientX - lastTap.clientX, e.clientY - lastTap.clientY) < 26) setZoom(!zoom, e);
+        else lastTap = e;
+      } else if (!drag.panning && Math.abs(dx) > Math.max(38, Math.abs(dy) * 1.5)) {
+        move(currentVilla(), dx < 0 ? 1 : -1);
+      }
     });
+    surface.addEventListener('pointercancel', () => { lastTap = null; });
     surface.addEventListener('lostpointercapture', () => {
       drag = null;
       surface.classList.remove('is-dragging');
@@ -238,6 +351,21 @@ let galleryVilla;
   panels.forEach((panel,i) => controls(panel, () => villas[i]));
   controls(lightbox, () => galleryVilla);
   document.addEventListener('keydown', e => {
+    if (lightbox.open && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      if (['+', '=', '-', '0'].includes(e.key)) {
+        e.preventDefault();
+        setZoom(e.key === '+' || e.key === '=');
+        return;
+      }
+      if (zoom && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+        e.preventDefault();
+        zoomMotion?.finish();
+        const dx = Number(e.key === 'ArrowLeft') - Number(e.key === 'ArrowRight');
+        const dy = Number(e.key === 'ArrowUp') - Number(e.key === 'ArrowDown');
+        panTo(zoom.x + 64 * dx, zoom.y + 64 * dy);
+        return;
+      }
+    }
     if (!['ArrowLeft','ArrowRight'].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey ||
         e.target.closest('input,select,textarea,#villa-trigger,#receipt,header,[role="listbox"]')) return;
     const step = e.key === 'ArrowLeft' ? -1 : 1;
@@ -258,6 +386,7 @@ let galleryVilla;
     });
   });
   function stopMotion() {
+    if (zoom || zoomMotion) fitPhoto();
     if (flight) settle();
     turns.forEach((_, img) => stopTurn(img));
   }

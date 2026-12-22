@@ -76,13 +76,13 @@ header.solid .brand { width: 118px }
 #locations small { display: block; color: var(--soft); font-size: 12px }
 #locations img { width: 72px; height: 56px; border-radius: 2px }
 #locations svg { margin-left: auto; width: 18px }
-/* The first photograph stays pinned as the headline moves away. */
-#top { height: 125vh; height: 125svh }
+/* One viewport from the cover to the first villa, with no sticky release. */
+#top { height: 100vh; height: 100svh }
 .hero, .scene {
   position: relative; overflow: hidden; isolation: isolate; height: 100vh; height: 100svh;
   color: white; background: #30362e;
 }
-.hero { position: sticky; top: 0 }
+.hero { touch-action:pan-y pinch-zoom }
 .covers picture, .exposure picture { display:block; position:absolute; inset:0; overflow:hidden; pointer-events:none }
 .exposure { position:absolute; inset:0; z-index:-2; pointer-events:none }
 .covers picture { visibility:hidden; z-index:0 }
@@ -388,6 +388,8 @@ dialog::backdrop { background: rgb(4 8 6 / 80%) }
 }
 @media (max-width: 650px) and (max-height: 670px) and (orientation: portrait) {
   .scene { min-height: 550px; padding-bottom: 18px }
+  /* On short screens the lettering sits over the sky and upper walls. */
+  .scene .shade { background:linear-gradient(#0b100dbd,#090e0c88 34%,#090e0cb0 63%,#060908ef) }
   .place h2 { font-size: min(20vw,11svh) }
   .villa-price, .links, .photo-row { margin-top: 10px }
   .about p { font-size: 13px; line-height: 1.42 }

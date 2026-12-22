@@ -9,7 +9,7 @@
   pointer-events: none;
 }
 .gallery-screen .photo-outgoing { background-size: contain; background-color: #090a09 }
-.scene.is-dragging, #lightbox.is-dragging { cursor: grabbing; user-select: none }
+.scene.is-dragging, #lightbox .gallery-screen.is-dragging { cursor: grabbing; user-select: none }
 .expand:hover svg, .expand:focus-visible svg { transform: scale(1.14) }
 .expand svg { transition: transform .3s var(--ease) }
 .thumbs { position: relative }
@@ -63,3 +63,25 @@
 #lightbox.is-ready .gallery-head, #lightbox.is-ready .gallery-foot { transition-delay: .22s }
 #lightbox.is-loading .gallery-head { opacity: 1; transform: none }
 #lightbox.is-loading #gallery-title { visibility: hidden }
+
+/* The image can extend outside the frame only during the gallery flight. */
+#lightbox .gallery-screen.enlarged { overflow: hidden; touch-action: pinch-zoom; user-select: none }
+.gallery-zoom {
+  margin-left: auto;
+  min-width: 62px;
+  min-height: 44px;
+  white-space: nowrap;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: #ffffff70;
+  transition: text-decoration-color .2s, scale .18s;
+}
+.gallery-zoom:is(:hover,:focus-visible) { text-decoration-color: currentColor }
+.gallery-zoom:active { scale: .96 }
+#lightbox.is-loading .gallery-zoom { visibility: hidden }
+@media (max-width: 450px) {
+  #gallery-title { font-size: clamp(22px, 7.4vw, 32px) }
+  .gallery-head { gap: 9px }
+  .gallery-zoom { font-size: 13px }
+}
