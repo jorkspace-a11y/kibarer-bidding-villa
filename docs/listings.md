@@ -13,7 +13,7 @@ The [villa array](../scripts/site.js) supplies the property details, comparison,
 1. Verify the listing, availability, tenure and measurements with the property team. The site uses a manual snapshot. The lease term does not count down automatically.
 2. Update `askingIdr`, both `openingIdr` endpoints and the approved `copy` together. Store whole rupiah as integers. Each endpoint must be a multiple of Rp 10 million, with the lower value positive and both values strictly below the asking price. Invalid guidance is suppressed.
 3. Check `land`, `building`, `term` and `tenure` because the offer breakdown uses them. Freehold listings have an empty term. The form minimum lives separately in [bid.js](../scripts/bid.js).
-4. Review the comparison, FAQ, viewing links and draft messages. Update the independent expected figures in [offer_flow.py](../tests/offer_flow.py) from the approved source. Run both checks in the [README](../README.md).
+4. Review the comparison, FAQ, viewing links and draft messages. Update the independent expected figures in [offer_flow.py](../tests/offer_flow.py) from the approved source. Run the checks in the [README](../README.md).
 
 ## Replacing photographs
 
@@ -23,10 +23,12 @@ Each `photos` entry contains the original filename, accessible caption and an op
 | --- | --- |
 | Top level | Hero and cover WebPs, JPEG fallbacks and comparison images |
 | `full/` | Landscape WebP versions of JPEG gallery entries |
-| `4k/` | High-resolution landscape alternatives |
+| `4k/` | Enhanced 3,840 px landscapes from the 2,048 px publisher files |
 | `portrait/` | Portrait crops and the smaller 768 and 1344 px cover variants |
 | `thumbs/` | Small WebP files for the gallery and selectors |
 
-The first paint also uses matching embedded previews in [motion.css](../styles/motion.css). When replacing a cover, review those previews, the hero preload, the picture sources and the image focal point together. Retain accurate photography and check every crop in both orientations.
+All 19 source photographs used by V9 came from 2,048 px listing files. The larger exports are upscales. Use verified matching camera originals if they become available.
+
+The first paint also uses matching embedded previews in [motion.css](../styles/motion.css). When replacing a cover, review those previews, the hero preload, the deferred `data-src` and `data-srcset` attributes, and the image focal point together. Retain accurate photography and check every crop in both orientations.
 
 [Brand artwork](../assets/brand/) and [fonts and licences](../assets/fonts/) are separate from the villa images. [type.css](../styles/type.css) maps the font files to the existing CSS families and weights.
