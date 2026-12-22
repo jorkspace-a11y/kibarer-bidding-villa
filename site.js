@@ -48,11 +48,16 @@ const villas = [
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
+const photoFile = file => file.replace(/\.jpg$/, '.webp');
+const portrait = file => 'assets/portrait/' + photoFile(file);
 const sources = file => {
-  const webp = file.replace(/\.jpg$/, '.webp');
+  const webp = photoFile(file);
   const source = file === webp ? webp : 'full/' + webp;
-  return `assets/${source} 2048w, assets/4k/${webp} 3840w`;
+  return `assets/${source} 2048w, assets/4k/${webp}?v=2 3840w`;
 };
+// A cover must fill the screen height as well as its width. Use the widest
+// shot in this set for the height calculation. The gallery shows full frames.
+const sceneSizes = '(max-aspect-ratio: 177/100) 177vh, 100vw';
 const fullListing = v => 'https://www.villabalisale.com/realestate-property/for-sale/villa/' + v.listing;
 const photoIndex = new Map(villas.map(v => [v, 0]));
 const bidLink = v => `<a class="button" data-bid="${v.code}" href="#offer" aria-label="Place a bid on ${v.name}">Place a bid ${icon('diagonal')}</a>`;
@@ -73,7 +78,10 @@ $('#locations').innerHTML = villas.map(v =>
 $('#villas').innerHTML = villas.map((v,i) => `
   <section class="stage" id="${v.slug}" aria-labelledby="${v.slug}-heading">
     <div class="scene">
-      <img class="scene-image" loading="lazy" alt="${v.photos[0][1]}" src="assets/${v.photos[0][0]}" srcset="${sources(v.photos[0][0])}" sizes="100vw">
+      <picture>
+        <source media="(max-aspect-ratio: 3/4)" srcset="${portrait(v.photos[0][0])}">
+        <img class="scene-image" loading="lazy" alt="${v.photos[0][1]}" src="assets/${v.photos[0][0]}" srcset="${sources(v.photos[0][0])}" sizes="${sceneSizes}">
+      </picture>
       <div class="shade"></div>
       <div class="stage-top">
         <span class="eyebrow">${v.code}</span>
@@ -223,6 +231,7 @@ function updatePhoto(v, index) {
   const img = $('.scene-image', stage);
   const path = 'assets/' + src;
   if (path !== img.getAttribute('src')) {
+    img.previousElementSibling.srcset = portrait(src);
     img.srcset = sources(src);
     img.src = path;
     img.alt = alt;
