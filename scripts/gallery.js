@@ -160,7 +160,7 @@ let galleryVilla;
       img.previousElementSibling.srcset = portrait(src);
     }
     img.srcset = sources(src);
-    img.src = 'assets/' + src;
+    img.src = 'assets/photos/' + src;
     img.alt = alt;
     if (!turn) return;
     const request = {layer: turn.layer};

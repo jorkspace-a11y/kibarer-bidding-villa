@@ -55,7 +55,7 @@ const photoFile = file => file.replace(/\.jpg$/, '.webp');
 const portraitSizes = '(max-aspect-ratio: 2/3) 74vh, 110vw';
 const firstPhotos = new Set(villas.flatMap(v => v.photos.map(([src]) => src).filter(s => s.endsWith('.webp'))));
 const portrait = file => {
-  const full = 'assets/portrait/' + photoFile(file);
+  const full = 'assets/photos/portrait/' + photoFile(file);
   if (!firstPhotos.has(file)) return full;
   const stem = full.slice(0,-5);
   return stem + '-768.webp 768w, ' + stem + '-1344.webp 1344w, ' + full + ' 2160w';
@@ -63,7 +63,7 @@ const portrait = file => {
 const sources = file => {
   const webp = photoFile(file);
   const source = file === webp ? webp : 'full/' + webp;
-  return `assets/${source} 2048w, assets/4k/${webp}?v=2 3840w`;
+  return `assets/photos/${source} 2048w, assets/photos/4k/${webp}?v=2 3840w`;
 };
 // A cover must fill the screen height as well as its width. Use the widest
 // shot in this set for the height calculation. The gallery shows full frames.
@@ -99,7 +99,7 @@ const viewingLink = v => 'https://wa.me/6287700151000?text=' + encodeURIComponen
 function companion(v, index) {
   const [file, description] = v.photos[index];
   return `<button type="button" class="companion" data-index="${index}" aria-label="View ${description.toLowerCase()} in ${v.name}">
-    <img loading="lazy" decoding="async" src="assets/${file}" alt="">
+    <img loading="lazy" decoding="async" src="assets/photos/${file}" alt="">
     <span>${description} ${icon('expand')}</span>
   </button>`;
 }
@@ -107,13 +107,13 @@ const listingLink = v => `<a class="text-link" href="${fullListing(v)}" target="
 
 function thumbnails(v) {
   return v.photos.map(([src, alt, thumb], i) =>
-    `<button type="button" data-index="${i}" aria-label="View ${alt.toLowerCase()}" aria-pressed="${!i}"><img loading="lazy" src="assets/thumb-${photoFile(thumb || src)}" alt=""></button>`
+    `<button type="button" data-index="${i}" aria-label="View ${alt.toLowerCase()}" aria-pressed="${!i}"><img loading="lazy" src="assets/photos/thumbs/${photoFile(thumb || src)}" alt=""></button>`
   ).join('');
 }
 
 // All templated data comes from the static listing inventory. Form input is rendered as text.
 $('#locations').innerHTML = villas.map(v =>
-  `<a href="#${v.slug}"><img src="assets/thumb-${v.slug}.webp" alt="">
+  `<a href="#${v.slug}"><img src="assets/photos/thumbs/${v.slug}.webp" alt="">
     <span>${v.name}<small>${v.beds} bedrooms · ${v.tenure}</small></span>${icon('arrow')}</a>`
 ).join('');
 
@@ -122,7 +122,7 @@ $('#villas').innerHTML = villas.map((v,i) => `
     <div class="scene">
       <div class="exposure"><picture>
         <source media="(max-aspect-ratio: 3/4)" sizes="${portraitSizes}" srcset="${portrait(v.photos[0][0])}">
-        <img class="scene-image" fetchpriority="low" alt="${v.photos[0][1]}" src="assets/${v.photos[0][0]}" srcset="${sources(v.photos[0][0])}" sizes="${sceneSizes}">
+        <img class="scene-image" fetchpriority="low" alt="${v.photos[0][1]}" src="assets/photos/${v.photos[0][0]}" srcset="${sources(v.photos[0][0])}" sizes="${sceneSizes}">
       </picture></div>
       ${v.slug === 'ungasan' ? companion(v, architecture[i].second) : ''}
       <div class="shade"></div>
@@ -182,7 +182,7 @@ const rows = [
 $('#comparison').innerHTML = `<table>
   <caption class="sr-only">Villa specifications and listing links</caption>
   <thead><tr><td></td>${villas.map(v => `<th scope="col"><a href="#${v.slug}">
-    <span class="picture"><img src="assets/${v.slug}.jpg" loading="lazy" alt=""></span>
+    <span class="picture"><img src="assets/photos/${v.slug}.jpg" loading="lazy" alt=""></span>
     <span>${v.name} ${icon('diagonal')}</span><small>${v.code}</small></a></th>`).join('')}</tr></thead>
   <tbody>${rows.map(([label,read]) => `<tr><th scope="row">${label}</th>${villas.map(v => `<td>${read(v)}</td>`).join('')}</tr>`).join('')}</tbody>
   <tfoot><tr><td></td>${villas.map(v => `<td>${bidLink(v,true)}${listingLink(v)}</td>`).join('')}</tr></tfoot>
@@ -197,7 +197,7 @@ function setViewing(v) {
   photo.alt = description;
   photo.sizes = '(max-aspect-ratio: 3/4) 105vh, 100vw';
   photo.srcset = sources(file);
-  photo.src = 'assets/' + file;
+  photo.src = 'assets/photos/' + file;
 }
 function syncViewing() {
   const v = villas.find(v => v.code === $('#villa').value) || villas[featured];
@@ -218,11 +218,11 @@ document.addEventListener('villa-photo', ({detail}) => {
     const [file, caption] = v.photos[next];
     side.dataset.index = next;
     side.setAttribute('aria-label', 'View ' + caption.toLowerCase() + ' in ' + v.name);
-    $('img', side).src = 'assets/' + file;
+    $('img', side).src = 'assets/photos/' + file;
     $('span', side).firstChild.textContent = caption + ' ';
   }
   const image = $$('#comparison .picture img')[villas.indexOf(v)];
-  image.src = 'assets/' + src;
+  image.src = 'assets/photos/' + src;
   if (!motion.matches) image.animate([{clipPath:'inset(0 0 55% 0)'},{clipPath:'inset(0)'}],{duration:460,easing:'ease-out'});
 });
 

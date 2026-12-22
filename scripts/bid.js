@@ -99,7 +99,7 @@ function createVillaPicker() {
     items.forEach((item, i) => {
       const v = villas[i];
       const [src, , thumb] = v.photos[photoIndex.get(v)];
-      $('img', item).src = 'assets/thumb-' + photoFile(thumb || src);
+      $('img', item).src = 'assets/photos/thumbs/' + photoFile(thumb || src);
     });
     options.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
@@ -191,10 +191,10 @@ function chooseVilla(code) {
 function previewVilla(v, index) {
   const [src,alt] = v.photos[index];
   const image = $('#chosen img');
-  if (image.getAttribute('src') !== 'assets/' + src) {
+  if (image.getAttribute('src') !== 'assets/photos/' + src) {
     image.classList.remove('resolved');
     image.onload = () => image.classList.add('resolved');
-    image.src = 'assets/' + src;
+    image.src = 'assets/photos/' + src;
     image.alt = alt;
   }
 }
