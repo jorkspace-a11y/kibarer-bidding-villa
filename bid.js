@@ -39,8 +39,8 @@ function chooseVilla(code) {
   }
   villa.value = lastChoice = v ? code : '';
   $('#chosen').hidden = !v;
-  $('#guide').hidden = !v;
-  $('#guide-price').textContent = v ? 'Rp ' + formatIDR.format(v.guideIdr) : '';
+  $('#guide').hidden = !v?.openingIdr;
+  $('#guide-price').textContent = v?.openingIdr ? 'Rp ' + v.openingIdr.map(formatIDR.format).join(' – ') : '';
   $('#asking-price').textContent = v ? 'Seller’s asking price Rp ' + formatIDR.format(v.askingIdr) : '';
   if (!v) return;
   const [src,alt] = v.photos[photoIndex.get(v)];

@@ -3,8 +3,9 @@
 const villas = [
   {
     slug: 'ubud', name: 'Ubud', code: 'VL2941', beds: 4, baths: 5, askingIdr: 6_432_303_338,
+    openingIdr: [6_160_000_000, 6_300_000_000],
     land: '484', building: '231', tenure: 'Leasehold', term: '24 years',
-    copy: 'A bid just under asking puts you about 25% below the listed price of another furnished Ubud villa with the same bedroom count and lease term. The trade-off is 193 m² less floor space.',
+    copy: 'A furnished Ubud villa with the same bedroom count and lease term lists for Rp 2.16 billion more and offers an extra 193 m². On this smaller home, we’d keep Rp 132–272 million in reserve for a counteroffer.',
     listing: 'leasehold/ubud/villa-for-lease-in-ubud',
     photos: [
       ['ubud-pool.webp', 'Pool and open dining pavilion', 'ubud-3.jpg'],
@@ -17,8 +18,9 @@ const villas = [
   },
   {
     slug: 'ungasan', name: 'Ungasan', code: 'VL3187', beds: 2, baths: 2, askingIdr: 1_277_523_409,
+    openingIdr: [1_220_000_000, 1_250_000_000],
     land: '400', building: '275', tenure: 'Leasehold', term: '11 years',
-    copy: 'Start with the seller’s price, about Rp 2.5 million below this guide. That works out to Rp 116 million per lease year, versus Rp 173 million for a newer, smaller villa in East Ungasan. If this 2012 villa needs work, use repair estimates to support a lower bid.',
+    copy: 'At asking, each lease year costs about Rp 116 million, versus Rp 173 million for a newer, smaller villa in East Ungasan. We’d open near the top of this range unless the inspection identifies costly repairs to this 2012 home.',
     listing: 'leasehold/bukit/stylish-two-bedroom-balinese-villa-for-lease-in-ungasan',
     photos: [
       ['ungasan-pool.webp', 'Pool terrace and tropical garden', 'ungasan-3.jpg'],
@@ -31,8 +33,9 @@ const villas = [
   },
   {
     slug: 'pejeng', name: 'Pejeng', code: 'VL3440', beds: 4, baths: 4, askingIdr: 9_807_448_937,
+    openingIdr: [9_330_000_000, 9_490_000_000],
     land: '1,500', building: '405', tenure: 'Freehold', term: '',
-    copy: 'An extra bedroom and 86 m² more floor space help explain the 7% premium over another Ubud freehold with the same land area. Before matching the asking price, check what this villa earns on its own. Seven-bedroom bookings include the neighbouring villa.',
+    copy: 'The seller asks Rp 637 million more than another Ubud freehold with the same land area. We’d offer a quarter to half that premium for the extra bedroom and 86 m² of floor space until you verify what this villa earns on its own.',
     listing: 'freehold/ubud/spacious-four-bedroom-property-for-sale-in-ubud-pejeng-vl3440',
     photos: [
       ['pejeng-front.webp', 'Two-storey villa seen from the lawn', 'pejeng-2.jpg'],
@@ -59,9 +62,19 @@ const sources = file => {
 // shot in this set for the height calculation. The gallery shows full frames.
 const sceneSizes = '(max-aspect-ratio: 177/100) 177vh, 100vw';
 const fullListing = v => 'https://www.villabalisale.com/realestate-property/for-sale/villa/' + v.listing;
-// Published asks checked 22 Dec 2026. Recheck the comparison copy when updating prices.
-for (const v of villas) v.guideIdr = Math.round(v.askingIdr / 1e7) * 1e7;
-const billions = v => (v.guideIdr / 1e9).toFixed(2);
+// Reviewed 22 Dec 2026. Keep editorial ranges separate from form validation.
+// Suppress stale advice if a new asking price falls into or below the range.
+for (const v of villas) {
+  const [low, high] = v.openingIdr || [];
+  if (!(low > 0 && low < high && high < v.askingIdr) ||
+      !v.openingIdr.every(n => Number.isSafeInteger(n) && n % 10_000_000 === 0)) {
+    v.openingIdr = null;
+    continue;
+  }
+  v.rangeBillions = v.openingIdr.map(n => (n / 1e9).toFixed(2)).join('–');
+  const below = price => (100 * (1 - price / v.askingIdr)).toFixed(1);
+  v.belowAsk = `${below(high)}–${below(low)}%`;
+}
 const photoIndex = new Map(villas.map(v => [v, 0]));
 const bidLink = v => `<a class="button" data-bid="${v.code}" href="#offer" aria-label="Place a bid on ${v.name}">Place a bid ${icon('diagonal')}</a>`;
 const listingLink = v => `<a class="text-link" href="${fullListing(v)}" target="_blank" rel="noopener noreferrer" aria-label="View full listing for ${v.name}">Full listing ${icon('diagonal')}</a>`;
@@ -97,9 +110,12 @@ $('#villas').innerHTML = villas.map((v,i) => `
           <p class="facts">${v.beds} bedrooms &nbsp;·&nbsp; ${v.baths} bathrooms &nbsp;·&nbsp; ${v.land} m² land</p>
         </div>
         <div class="about">
-          <div class="villa-price">Consider a bid around <span>Rp ${billions(v)} billion</span></div>
-          <p>${v.copy}</p>
-          <div class="links">${bidLink(v)} ${listingLink(v)}</div>
+          ${v.openingIdr ? `<div class="villa-price">Suggested opening bid <span>Rp ${v.rangeBillions} billion</span>
+            <small>${v.belowAsk} below asking</small></div>` : ''}
+          <div class="bid-context">
+            ${v.openingIdr ? `<p>${v.copy}</p>` : ''}
+            <div class="links">${bidLink(v)} ${listingLink(v)}</div>
+          </div>
         </div>
       </div>
       <div class="photo-row">
@@ -110,7 +126,8 @@ $('#villas').innerHTML = villas.map((v,i) => `
   </section>`).join('');
 
 const rows = [
-  ['Guide price', v => `<span class="table-price">Rp ${billions(v)} <span>billion</span></span>`],
+  ['Opening bid', v => v.openingIdr ? `<span class="table-price">Rp <span>${v.rangeBillions}</span> billion</span>` : 'See listing'],
+  ['Below asking', v => v.belowAsk || 'N/A'],
   ['Bedrooms', v => v.beds], ['Bathrooms', v => v.baths],
   ['Land', v => v.land + ' m²'], ['Building', v => v.building + ' m²'],
   ['Tenure', v => v.tenure + (v.term ? `<span class="term">${v.term}</span>` : '')]
