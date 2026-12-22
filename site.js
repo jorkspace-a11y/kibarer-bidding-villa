@@ -2,9 +2,9 @@
 
 const villas = [
   {
-    slug: 'ubud', name: 'Ubud', code: 'VL2941', beds: 4, baths: 5, guideIdr: 6_430_000_000,
+    slug: 'ubud', name: 'Ubud', code: 'VL2941', beds: 4, baths: 5, askingIdr: 6_432_303_338,
     land: '484', building: '231', tenure: 'Leasehold', term: '24 years',
-    copy: 'Slide open the bedroom doors and step onto the pool deck.',
+    copy: 'A bid just under asking puts you about 25% below the listed price of another furnished Ubud villa with the same bedroom count and lease term. The trade-off is 193 m² less floor space.',
     listing: 'leasehold/ubud/villa-for-lease-in-ubud',
     photos: [
       ['ubud-pool.webp', 'Pool and open dining pavilion', 'ubud-3.jpg'],
@@ -16,9 +16,9 @@ const villas = [
     ]
   },
   {
-    slug: 'ungasan', name: 'Ungasan', code: 'VL3187', beds: 2, baths: 2, guideIdr: 1_280_000_000,
+    slug: 'ungasan', name: 'Ungasan', code: 'VL3187', beds: 2, baths: 2, askingIdr: 1_277_523_409,
     land: '400', building: '275', tenure: 'Leasehold', term: '11 years',
-    copy: 'Stepping stones lead to a thatched gazebo tucked among the palms.',
+    copy: 'Start with the seller’s price, about Rp 2.5 million below this guide. That works out to Rp 116 million per lease year, versus Rp 173 million for a newer, smaller villa in East Ungasan. If this 2012 villa needs work, use repair estimates to support a lower bid.',
     listing: 'leasehold/bukit/stylish-two-bedroom-balinese-villa-for-lease-in-ungasan',
     photos: [
       ['ungasan-pool.webp', 'Pool terrace and tropical garden', 'ungasan-3.jpg'],
@@ -30,9 +30,9 @@ const villas = [
     ]
   },
   {
-    slug: 'pejeng', name: 'Pejeng', code: 'VL3440', beds: 4, baths: 4, guideIdr: 9_810_000_000,
+    slug: 'pejeng', name: 'Pejeng', code: 'VL3440', beds: 4, baths: 4, askingIdr: 9_807_448_937,
     land: '1,500', building: '405', tenure: 'Freehold', term: '',
-    copy: 'Play a game of pool in the open-air lounge upstairs.',
+    copy: 'An extra bedroom and 86 m² more floor space help explain the 7% premium over another Ubud freehold with the same land area. Before matching the asking price, check what this villa earns on its own. Seven-bedroom bookings include the neighbouring villa.',
     listing: 'freehold/ubud/spacious-four-bedroom-property-for-sale-in-ubud-pejeng-vl3440',
     photos: [
       ['pejeng-front.webp', 'Two-storey villa seen from the lawn', 'pejeng-2.jpg'],
@@ -59,7 +59,8 @@ const sources = file => {
 // shot in this set for the height calculation. The gallery shows full frames.
 const sceneSizes = '(max-aspect-ratio: 177/100) 177vh, 100vw';
 const fullListing = v => 'https://www.villabalisale.com/realestate-property/for-sale/villa/' + v.listing;
-// Public listing guides, rounded to Rp 10 million. Independent of bid validation.
+// Published asks checked 22 Dec 2026. Recheck the comparison copy when updating prices.
+for (const v of villas) v.guideIdr = Math.round(v.askingIdr / 1e7) * 1e7;
 const billions = v => (v.guideIdr / 1e9).toFixed(2);
 const photoIndex = new Map(villas.map(v => [v, 0]));
 const bidLink = v => `<a class="button" data-bid="${v.code}" href="#offer" aria-label="Place a bid on ${v.name}">Place a bid ${icon('diagonal')}</a>`;

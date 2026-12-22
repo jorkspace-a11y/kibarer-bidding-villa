@@ -25,9 +25,9 @@
   <link rel="preload" href="assets/0.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/3.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/type.css">
-  <link rel="stylesheet" href="site.css?v=6">
-  <script defer src="site.js?v=6"></script>
-  <script defer src="bid.js?v=4"></script>
+  <link rel="stylesheet" href="site.css?v=7">
+  <script defer src="site.js?v=7"></script>
+  <script defer src="bid.js?v=7"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -113,7 +113,7 @@
         <details><summary>Can other buyers see my bid?</summary><p>No. You send your offer directly to Kibarer for the owner to consider. There’s no public bidding history.</p></details>
         <details><summary>Can I visit a villa before bidding?</summary><p><a class="text-link" href="https://wa.me/6287700151000?text=Hello%20Kibarer%2C%20I%27d%20like%20to%20arrange%20a%20villa%20viewing." target="_blank" rel="noopener noreferrer">Ask Kibarer about a viewing</a> and include the villa name or listing code so the team can check availability.</p></details>
         <details><summary>How do I know if the owner accepts?</summary><p>Kibarer will contact you directly with the owner’s response. Sending a bid doesn’t reserve the villa or guarantee acceptance.</p></details>
-        <details><summary>How do you set the suggested bid?</summary><p>We round the villa’s published asking price to the nearest Rp 10 million. You can offer a different amount.</p></details>
+        <details><summary>How do you set the suggested bid?</summary><p>We round each seller’s asking price to the nearest Rp 10 million. The form shows the exact figure alongside the guide. We compare advertised prices, which may differ from final sale prices.</p></details>
         <details><summary>Do I pay anything on this page?</summary><p>No. Placing an offer is free. We don’t collect payment or ask for bank details here.</p></details>
       </div>
     </section>
@@ -125,7 +125,7 @@
       <form id="bid-form" novalidate autocomplete="on" method="dialog" data-endpoint="">
         <div>
           <label>Villa<select id="villa" required><option value="">Choose a villa</option></select><small></small></label>
-          <p class="price-guide" id="guide" aria-live="polite" hidden>Consider a bid around <span id="guide-price"></span></p>
+          <p class="price-guide" id="guide" aria-live="polite" hidden>Consider a bid around <span id="guide-price"></span><small id="asking-price"></small></p>
         </div>
         <label>Your bid in rupiah (IDR)<span class="money"><span>Rp</span><input type="text" id="amount" inputmode="numeric" placeholder="Enter your amount" autocomplete="off" required></span><small></small></label>
         <label>Full name<input id="name" autocomplete="name" maxlength="100" required><small></small></label>

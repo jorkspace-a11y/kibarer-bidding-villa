@@ -163,10 +163,11 @@ html[data-still] #motion-top::before { width: 0; height: 0; border: 6px solid tr
 .villa-price span, .price-guide span { font: 400 clamp(26px,2.15vw,50px)/1.32 var(--serif); white-space: nowrap }
 .price-guide { color: var(--soft); margin-top: 13px }
 .price-guide span { color: var(--paper) }
+.price-guide small { flex-basis: 100%; font-size: max(13px, .88em); margin-top: 3px }
 .table-price { font-variant-numeric: tabular-nums }
 .table-price span { display: inline-block }
 .about p, .intro p, .steps p, details p { max-width: 48ch; font-size: clamp(15px, 1.16vw, 20px); line-height: 1.65 }
-.about p { text-wrap: balance }
+.about p { text-wrap: pretty; text-shadow: 0 1px 5px #0009 }
 .links { gap: 28px; margin-top: 24px }
 .photo-row { display: flex; justify-content: space-between; align-items: center; padding-top: 1svh; margin-top: 5.2svh }
 .thumbs { display: flex; gap: 10px }
@@ -448,7 +449,7 @@ dialog::backdrop { background: rgb(4 8 6 / 80%) }
 @media(max-height:540px) and (orientation:landscape) {
   :root { --pad: max(4.2vw, env(safe-area-inset-left), env(safe-area-inset-right)) }
   main :is(a,button,input,select,summary) { scroll-margin-block-start:66px }
-  .scene { min-height:330px; padding-block:64px max(14px,env(safe-area-inset-bottom)) }
+  .scene { height:auto; min-height:max(330px,100svh); padding-block:64px max(14px,env(safe-area-inset-bottom)) }
   .stage-info { display:grid; grid-template-columns:46% 1fr; gap:3% }
   .stage-top { min-height:44px }
   .place h2 { font-size:min(10.5vw,21svh); margin-block:.08em .02em }
@@ -460,7 +461,7 @@ dialog::backdrop { background: rgb(4 8 6 / 80%) }
   .photo-row .thumbs button { width:clamp(45px,7vw,78px); height:42px }
   .photo-row .thumbs { display:flex; gap:7px }
   .view-caption { font-size:19px }
-  .scene .shade { background:linear-gradient(#0a0d0baa,#0a0d0b21 32%,#080a09ae 62%,#080a09db) }
+  .scene .shade { background:linear-gradient(to left,#080a0999,transparent 76%),linear-gradient(#0a0d0baa,#0a0d0b21 32%,#080a09ae 62%,#080a09db) }
   #locations { max-height:calc(100dvh - 70px); overflow-y:auto }
   #lightbox[open] { padding-bottom:max(6px,env(safe-area-inset-bottom)) }
   #receipt { padding:14px 22px; max-height:94dvh; overflow-y:auto }
