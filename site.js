@@ -189,16 +189,20 @@ let active = null;
 
 // A swipe changes the visible image only when horizontal intent is clear.
 function swipe(element, move) {
-  let start;
+  let start, startWidth;
   element.addEventListener('touchstart', e => {
     start = e.touches.length === 1 && !e.target.closest('a,button,.thumbs') ? e.touches[0] : null;
+    startWidth = window.innerWidth;
   }, {passive: true});
+  element.addEventListener('touchcancel', () => { start = null; }, {passive: true});
   element.addEventListener('touchend', e => {
-    if (!start) return;
-    const dx = e.changedTouches[0].clientX - start.clientX;
-    const dy = e.changedTouches[0].clientY - start.clientY;
-    if (Math.abs(dx) > Math.max(40, Math.abs(dy) * 1.5)) move(dx < 0 ? 1 : -1);
+    const from = start, to = e.changedTouches[0];
     start = null;
+    // Coordinates from opposite sides of a rotation do not describe a swipe.
+    if (!from || !to || from.identifier !== to.identifier || startWidth !== window.innerWidth) return;
+    const dx = to.clientX - from.clientX;
+    const dy = to.clientY - from.clientY;
+    if (Math.abs(dx) > Math.max(40, Math.abs(dy) * 1.5)) move(dx < 0 ? 1 : -1);
   }, {passive: true});
 }
 
