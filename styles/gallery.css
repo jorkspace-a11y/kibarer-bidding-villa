@@ -2,35 +2,58 @@
 .scene, .gallery-screen { touch-action: pan-y pinch-zoom }
 .gallery-screen { position: relative }
 .gallery-screen img { min-width: 0; pointer-events: none }
-.photo-outgoing {
+.photo-outgoing, .photo-preview {
   position: absolute;
   inset: 0;
   background: center / cover no-repeat;
   pointer-events: none;
 }
-.gallery-screen .photo-outgoing { background-size: contain; background-color: #090a09 }
+.gallery-screen :is(.photo-outgoing, .photo-preview) { background-size: contain; background-color: #090a09 }
+/* The pavilion and doorway sit off centre in these two portrait crops.
+   The hover layer follows its own subject, even over a different selection. */
+@media (max-aspect-ratio: 3/4) {
+  .scene-image[src$="/ungasan-4.jpg"] { object-position: left center }
+  .exposure .photo-preview[data-frame="ungasan-4.jpg"] { background-position: left center }
+  .scene-image[src$="/ungasan-5.jpg"] { object-position: 88% center }
+  .exposure .photo-preview[data-frame="ungasan-5.jpg"] { background-position: 88% center }
+}
 .scene.is-dragging, #lightbox .gallery-screen.is-dragging { cursor: grabbing; user-select: none }
 .expand:hover svg, .expand:focus-visible svg { transform: scale(1.14) }
 .expand svg { transition: transform .3s var(--ease) }
-.thumbs { position: relative }
+/* A single contact sheet. The frame under the pointer can open up without
+   shifting its neighbours or moving the line under the chosen photograph. */
+#villas .scene .photo-row .thumbs, #lightbox .thumbs {
+  position: relative;
+  gap: clamp(3px, .26vw, 6px);
+}
+.thumbs button { overflow: hidden; background: #121411 }
 .thumbs button[aria-pressed=true] { outline: none }
 .thumbs::after {
   content: '';
   position: absolute;
-  inset: 0 auto auto 0;
+  inset: auto auto -5px 0;
   width: var(--thumb-w, 0px);
-  height: var(--thumb-h, 0px);
-  transform: translate(var(--thumb-x, 0px), var(--thumb-y, 0px));
-  outline: 1px solid white;
-  outline-offset: clamp(1px, .22vw, 3px);
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 1px 3px #0007;
+  transform: translateX(var(--thumb-x, 0px));
   pointer-events: none;
 }
-.thumbs.tracking::after { transition: transform .48s cubic-bezier(.22,.68,.18,1) }
-.thumbs button:focus-visible { outline: 2px solid white; outline-offset: 4px }
-.thumbs img { transition: opacity .3s, transform .36s var(--ease) }
+.thumbs.tracking::after { transition: transform .32s cubic-bezier(.22,.68,.18,1) }
+.thumbs button:focus-visible { outline: 2px solid white; outline-offset: 1px }
+.thumbs img {
+  opacity: .73;
+  transform: scale(1.07);
+  transition: opacity .2s, transform .37s var(--ease);
+}
+.thumbs button:is([aria-pressed=true],:focus-visible) img { opacity: 1; transform: none }
+.thumbs button:active img { opacity: .86; transform: scale(1.03) }
+@media (forced-colors: active) {
+  .thumbs::after { background: Highlight; forced-color-adjust: none }
+}
 @media (hover:hover) and (pointer:fine) {
   .gallery-screen { cursor: grab }
-  .thumbs button:hover img { transform: scale(1.045) }
+  .thumbs button:hover img { transform: none }
 }
 
 /* Keep the real scene visible behind the dialog until the full frame is ready. */
@@ -50,6 +73,9 @@
 #lightbox.is-loading .gallery-screen { visibility: hidden }
 #lightbox .gallery-head, #lightbox .gallery-foot {
   position: relative;
+  justify-self: center;
+  width: 100%;
+  max-width: max(820px, 150dvh - 270px, 54vw);
   z-index: 1;
   opacity: 0;
   transform: translateY(-12px);
@@ -80,6 +106,14 @@
 .gallery-zoom:is(:hover,:focus-visible) { text-decoration-color: currentColor }
 .gallery-zoom:active { scale: .96 }
 #lightbox.is-loading .gallery-zoom { visibility: hidden }
+/* Keep one full-size caption with the photograph, even with a narrow strip. */
+#lightbox .gallery-foot p { font-size: clamp(14px, 1.05vw, 25px); line-height: 1.3 }
+@media (max-aspect-ratio: 3/4) {
+  #lightbox .gallery-foot { gap: 16px; transition: opacity .22s, transform .33s var(--ease), translate .3s var(--ease) }
+  #lightbox .gallery-screen:not(.enlarged) + .gallery-foot {
+    translate: 0 clamp(-24dvh, 34vw - 50dvh + 112px, 0px);
+  }
+}
 @media (max-width: 450px) {
   #gallery-title { font-size: clamp(22px, 7.4vw, 32px) }
   .gallery-head { gap: 9px }

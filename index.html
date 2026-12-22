@@ -23,22 +23,21 @@
     })();
   </script>
   <link rel="preload" href="assets/fonts/bebas-neue-regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles/type.css">
-  <link rel="stylesheet" href="styles/site.css?v=10">
-  <link rel="stylesheet" href="styles/motion.css?v=10">
-  <link rel="stylesheet" href="styles/gallery.css?v=10">
-  <link rel="stylesheet" href="styles/editorial.css?v=10">
-  <link rel="stylesheet" href="styles/offer.css?v=10">
-  <script defer src="scripts/site.js?v=10"></script>
-  <script defer src="scripts/gallery.js?v=10"></script>
-  <script defer src="scripts/bid.js?v=10"></script>
-  <script defer src="scripts/editorial.js?v=10"></script>
+  <link rel="stylesheet" href="styles/site.css?v=art9">
+  <link rel="stylesheet" href="styles/motion.css?v=art9">
+  <link rel="stylesheet" href="styles/gallery.css?v=art9">
+  <link rel="stylesheet" href="styles/editorial.css?v=art9">
+  <link rel="stylesheet" href="styles/offer.css?v=art9">
+  <script defer src="scripts/site.js?v=art9"></script>
+  <script defer src="scripts/gallery.js?v=art9"></script>
+  <script defer src="scripts/bid.js?v=art9"></script>
+  <script defer src="scripts/editorial.js?v=art9"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
-    <symbol id="diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="M12 2v19m7-7-7 7-7-7"/></symbol>
     <symbol id="chevron" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
     <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
@@ -61,7 +60,7 @@
     </nav>
     <div class="actions">
       <a class="contact desktop" href="https://wa.me/6287700151000" target="_blank" rel="noopener noreferrer"><svg><use href="#wa"/></svg>WhatsApp</a>
-      <a class="button" id="main-bid" href="#offer">Place a bid <svg><use href="#diagonal"/></svg></a>
+      <a class="button" id="main-bid" href="#offer">Place a bid</a>
       <button type="button" class="mobile" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="navigation"><span></span><span></span></button>
     </div>
   </header>
@@ -71,19 +70,19 @@
         <div class="covers">
           <picture>
             <source media="(max-aspect-ratio: 3/4)" sizes="(max-aspect-ratio: 2/3) 74vh, 110vw" srcset="assets/photos/portrait/hero-768.webp 768w, assets/photos/portrait/hero-1344.webp 1344w, assets/photos/portrait/hero.webp 2160w">
-            <img class="current" width="2048" height="1366" src="assets/photos/hero.webp" srcset="assets/photos/hero.webp 2048w, assets/photos/4k/hero.webp?v=2 3840w" sizes="(max-aspect-ratio: 3/2) 150vh, 100vw" fetchpriority="high" alt="Pool between the bedrooms and the dining pavilion in Ubud">
+            <img decoding="async" class="current" width="2048" height="1366" src="assets/photos/hero.webp" srcset="assets/photos/hero.webp 2048w, assets/photos/4k/hero.webp?v=2 3840w" sizes="(max-aspect-ratio: 3/2) 150vh, 100vw" fetchpriority="high" alt="Pool between the bedrooms and the dining pavilion in Ubud">
           </picture>
           <picture>
-            <source media="(max-aspect-ratio: 3/4)" sizes="(max-aspect-ratio: 2/3) 74vh, 110vw" srcset="assets/photos/portrait/ungasan-front-768.webp 768w, assets/photos/portrait/ungasan-front-1344.webp 1344w, assets/photos/portrait/ungasan-front.webp 2160w">
-            <img width="2048" height="1180" src="assets/photos/ungasan-front.webp" srcset="assets/photos/ungasan-front.webp 2048w, assets/photos/4k/ungasan-front.webp?v=2 3840w" sizes="(max-aspect-ratio: 100/58) 174vh, 100vw" fetchpriority="low" aria-hidden="true" alt="Thatched roof and pool terrace in Ungasan">
+            <source media="(max-aspect-ratio: 3/4)" sizes="(max-aspect-ratio: 2/3) 74vh, 110vw" data-srcset="assets/photos/portrait/ungasan-front-768.webp 768w, assets/photos/portrait/ungasan-front-1344.webp 1344w, assets/photos/portrait/ungasan-front.webp 2160w">
+            <img decoding="async" width="2048" height="1180" data-src="assets/photos/ungasan-front.webp" data-srcset="assets/photos/ungasan-front.webp 2048w, assets/photos/4k/ungasan-front.webp?v=2 3840w" sizes="(max-aspect-ratio: 100/58) 174vh, 100vw" fetchpriority="low" aria-hidden="true" alt="Thatched roof and pool terrace in Ungasan">
           </picture>
           <picture>
-            <source media="(max-aspect-ratio: 3/4)" sizes="(max-aspect-ratio: 2/3) 74vh, 110vw" srcset="assets/photos/portrait/pejeng-pool-768.webp 768w, assets/photos/portrait/pejeng-pool-1344.webp 1344w, assets/photos/portrait/pejeng-pool.webp 2160w">
-            <img width="2048" height="1365" src="assets/photos/pejeng-pool.webp" srcset="assets/photos/pejeng-pool.webp 2048w, assets/photos/4k/pejeng-pool.webp?v=2 3840w" sizes="(max-aspect-ratio: 3/2) 150vh, 100vw" fetchpriority="low" aria-hidden="true" alt="Pool and garden at the two-storey Pejeng villa">
+            <source media="(max-aspect-ratio: 3/4)" sizes="(max-aspect-ratio: 2/3) 74vh, 110vw" data-srcset="assets/photos/portrait/pejeng-pool-768.webp 768w, assets/photos/portrait/pejeng-pool-1344.webp 1344w, assets/photos/portrait/pejeng-pool.webp 2160w">
+            <img decoding="async" width="2048" height="1365" data-src="assets/photos/pejeng-pool.webp" data-srcset="assets/photos/pejeng-pool.webp 2048w, assets/photos/4k/pejeng-pool.webp?v=2 3840w" sizes="(max-aspect-ratio: 3/2) 150vh, 100vw" fetchpriority="low" aria-hidden="true" alt="Pool and garden at the two-storey Pejeng villa">
           </picture>
         </div>
         <div class="shade"></div>
-        <h1 id="title"><span class="headline"><span>Bid</span> <span>on</span> <span>a</span> <span>villa</span></span> <em>in Bali.</em></h1>
+        <h1 id="title"><span class="headline"><span>Bid</span> <span>on</span> <span>a</span> <span>villa</span></span> <span class="destination">in Bali.</span></h1>
         <div class="hero-base">
           <div class="villa-names" role="group" aria-label="Preview a villa">
             <button type="button" aria-pressed="true">Ubud</button>
@@ -145,7 +144,7 @@
           </select><small></small>
         </label>
         <div>
-          <button type="submit" class="button"><span id="bid-action">Continue to WhatsApp</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button type="submit" class="button"><span id="bid-action">Continue to WhatsApp</span></button>
           <p id="bid-note" class="note">WhatsApp will open with your offer ready. Tap Send there so Kibarer receives it.</p>
           <p id="bid-status" role="alert"></p>
         </div>
@@ -155,7 +154,7 @@
       <img src="assets/photos/full/ubud-4.webp" alt="Dining table under a vaulted roof" loading="lazy" decoding="async">
       <div>
         <h2 id="viewing-title">Visit the <em>Ubud</em> villa.</h2>
-        <a target="_blank" rel="noopener noreferrer" class="text-link" href="https://wa.me/6287700151000">Arrange a viewing <svg><use href="#diagonal"/></svg></a>
+        <a target="_blank" rel="noopener noreferrer" class="text-link" href="https://wa.me/6287700151000">Arrange a viewing</a>
       </div>
     </section>
   </main>
@@ -178,10 +177,10 @@
       <address>
         <p>Contact</p>
         <a href="https://wa.me/6287700151000" target="_blank" rel="noopener noreferrer">WhatsApp · Kibarer Property</a>
-        <a href="https://www.villabalisale.com/" target="_blank" rel="noopener noreferrer">Villa Bali Sale ↗</a>
-        <a href="https://www.instagram.com/kibarerpropertybali" target="_blank" rel="noopener noreferrer">Instagram ↗</a>
-        <a href="https://facebook.com/buyvillainbali" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
-        <a href="https://youtube.com/@kibarerpropertyteam8590" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+        <a href="https://www.villabalisale.com/" target="_blank" rel="noopener noreferrer">Villa Bali Sale</a>
+        <a href="https://www.instagram.com/kibarerpropertybali" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href="https://facebook.com/buyvillainbali" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <a href="https://youtube.com/@kibarerpropertyteam8590" target="_blank" rel="noopener noreferrer">YouTube</a>
       </address>
     </div>
     <div class="signature">

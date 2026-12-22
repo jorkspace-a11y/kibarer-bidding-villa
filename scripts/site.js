@@ -5,7 +5,7 @@ const villas = [
     slug: 'ubud', name: 'Ubud', code: 'VL2941', beds: 4, baths: 5, askingIdr: 6_432_303_338,
     openingIdr: [6_160_000_000, 6_300_000_000],
     land: '484', building: '231', tenure: 'Leasehold', term: '24 years',
-    copy: 'A furnished Ubud villa with the same bedroom count and lease term lists for Rp 2.16 billion more and offers an extra 193 m². On this smaller home, we’d keep Rp 132–272 million in reserve for a counteroffer.',
+    copy: 'Opening at Rp 6.16 billion leaves about Rp 272 million to negotiate. A higher-priced four-bedroom villa in Ubud has the same lease term but 193 m² more floor space. We wouldn’t use its asking price as a benchmark here.',
     listing: 'leasehold/ubud/villa-for-lease-in-ubud',
     photos: [
       ['ubud-pool.webp', 'Pool and open dining pavilion', 'ubud-3.jpg'],
@@ -20,7 +20,7 @@ const villas = [
     slug: 'ungasan', name: 'Ungasan', code: 'VL3187', beds: 2, baths: 2, askingIdr: 1_277_523_409,
     openingIdr: [1_220_000_000, 1_250_000_000],
     land: '400', building: '275', tenure: 'Leasehold', term: '11 years',
-    copy: 'At asking, each lease year costs about Rp 116 million, versus Rp 173 million for a newer, smaller villa in East Ungasan. We’d open near the top of this range unless the inspection identifies costly repairs to this 2012 home.',
+    copy: 'The asking price works out to Rp 116 million a year over the 11 years left on the lease. Start near Rp 1.25 billion if this 2012 villa needs little work. If the inspection flags repairs, price them before bidding.',
     listing: 'leasehold/bukit/stylish-two-bedroom-balinese-villa-for-lease-in-ungasan',
     photos: [
       ['ungasan-pool.webp', 'Pool terrace and tropical garden', 'ungasan-3.jpg'],
@@ -35,7 +35,7 @@ const villas = [
     slug: 'pejeng', name: 'Pejeng', code: 'VL3440', beds: 4, baths: 4, askingIdr: 9_807_448_937,
     openingIdr: [9_330_000_000, 9_490_000_000],
     land: '1,500', building: '405', tenure: 'Freehold', term: '',
-    copy: 'The seller asks Rp 637 million more than another Ubud freehold with the same land area. We’d offer a quarter to half that premium for the extra bedroom and 86 m² of floor space until you verify what this villa earns on its own.',
+    copy: 'A three-bedroom freehold on an equally large plot in the Ubud area is listed at Rp 9.17 billion. We’d allow another Rp 160–320 million for Pejeng’s fourth bedroom and 86 m² of extra floor space.',
     listing: 'freehold/ubud/spacious-four-bedroom-property-for-sale-in-ubud-pejeng-vl3440',
     photos: [
       ['pejeng-front.webp', 'Two-storey villa seen from the lawn', 'pejeng-2.jpg'],
@@ -67,7 +67,7 @@ const sources = file => {
 };
 // A cover must fill the screen height as well as its width. Use the widest
 // shot in this set for the height calculation. The gallery shows full frames.
-const sceneSizes = '(max-aspect-ratio: 177/100) 177vh, 100vw';
+const sceneSizes = '(max-aspect-ratio: 8/5) 160vh, 100vw';
 const fullListing = v => 'https://www.villabalisale.com/realestate-property/for-sale/villa/' + v.listing;
 // Reviewed 22 Dec 2026. Keep editorial ranges separate from form validation.
 // Suppress stale advice if a new asking price falls into or below the range.
@@ -85,7 +85,7 @@ for (const v of villas) {
 const photoIndex = new Map(villas.map(v => [v, 0]));
 const bidLink = (v, comparison = false) => {
   const label = 'Place a bid';
-  return `<a class="${comparison ? 'text-link' : 'button'}" data-bid="${v.code}" href="#offer" aria-label="${label} on ${v.name}">${label} ${icon('diagonal')}</a>`;
+  return `<a class="${comparison ? 'text-link' : 'button'}" data-bid="${v.code}" href="#offer" aria-label="${label} on ${v.name}">${label}</a>`;
 };
 const idr = n => 'Rp ' + n.toLocaleString('id-ID');
 const architecture = [
@@ -96,24 +96,29 @@ const architecture = [
 const viewingLink = v => 'https://wa.me/6287700151000?text=' + encodeURIComponent(
   `Hello Kibarer, I’d like to arrange a viewing of the ${v.name} villa (${v.code}). When would be convenient?`
 );
+// The vertical garden detail can be as tall as the desktop viewport.
+const sideSizes = v => v.slug === 'ungasan'
+  ? '(max-width: 700px) 94vw, (max-aspect-ratio: 5/1) 160vh, 30vw'
+  : '(max-width: 700px) 94vw, (max-width: 900px) 42vw, 26vw';
+const sideSources = file => (file.endsWith('.jpg') ? 'assets/photos/' + file + ' 1050w, ' : '') + sources(file);
 function companion(v, index) {
   const [file, description] = v.photos[index];
   return `<button type="button" class="companion" data-index="${index}" aria-label="View ${description.toLowerCase()} in ${v.name}">
-    <img loading="lazy" decoding="async" src="assets/photos/${file}" alt="">
+    <img loading="lazy" decoding="async" src="assets/photos/${file}" sizes="${sideSizes(v)}" srcset="${sideSources(file)}" alt="">
     <span>${description} ${icon('expand')}</span>
   </button>`;
 }
-const listingLink = v => `<a class="text-link" href="${fullListing(v)}" target="_blank" rel="noopener noreferrer" aria-label="View full listing for ${v.name}">Full listing ${icon('diagonal')}</a>`;
+const listingLink = v => `<a class="text-link" href="${fullListing(v)}" target="_blank" rel="noopener noreferrer" aria-label="View full listing for ${v.name}">Full listing</a>`;
 
 function thumbnails(v) {
   return v.photos.map(([src, alt, thumb], i) =>
-    `<button type="button" data-index="${i}" aria-label="View ${alt.toLowerCase()}" aria-pressed="${!i}"><img loading="lazy" src="assets/photos/thumbs/${photoFile(thumb || src)}" alt=""></button>`
+    `<button type="button" data-index="${i}" aria-label="View ${alt.toLowerCase()}" aria-pressed="${!i}"><img loading="lazy" decoding="async" src="assets/photos/thumbs/${photoFile(thumb || src)}" alt=""></button>`
   ).join('');
 }
 
 // All templated data comes from the static listing inventory. Form input is rendered as text.
 $('#locations').innerHTML = villas.map(v =>
-  `<a href="#${v.slug}"><img src="assets/photos/thumbs/${v.slug}.webp" alt="">
+  `<a href="#${v.slug}"><img loading="lazy" decoding="async" src="assets/photos/thumbs/${v.slug}.webp" alt="">
     <span>${v.name}<small>${v.beds} bedrooms · ${v.tenure}</small></span>${icon('arrow')}</a>`
 ).join('');
 
@@ -122,7 +127,7 @@ $('#villas').innerHTML = villas.map((v,i) => `
     <div class="scene">
       <div class="exposure"><picture>
         <source media="(max-aspect-ratio: 3/4)" sizes="${portraitSizes}" srcset="${portrait(v.photos[0][0])}">
-        <img class="scene-image" fetchpriority="low" alt="${v.photos[0][1]}" src="assets/photos/${v.photos[0][0]}" srcset="${sources(v.photos[0][0])}" sizes="${sceneSizes}">
+        <img class="scene-image" decoding="async" loading="lazy" fetchpriority="low" alt="${v.photos[0][1]}" src="assets/photos/${v.photos[0][0]}" srcset="${sources(v.photos[0][0])}" sizes="${sceneSizes}">
       </picture></div>
       ${v.slug === 'ungasan' ? companion(v, architecture[i].second) : ''}
       <div class="shade"></div>
@@ -154,7 +159,7 @@ $('#villas').innerHTML = villas.map((v,i) => `
       <div class="bid-context">
         ${v.openingIdr ? `<p>${v.copy}</p>` : ''}
         <div class="links">${bidLink(v)}
-          <a class="text-link" target="_blank" rel="noopener noreferrer" href="${viewingLink(v)}" aria-label="Arrange a viewing in ${v.name}">Arrange a viewing ${icon('diagonal')}</a>
+          <a class="text-link" target="_blank" rel="noopener noreferrer" href="${viewingLink(v)}" aria-label="Arrange a viewing in ${v.name}">Arrange a viewing</a>
         </div>
       </div>
     </div>
@@ -183,7 +188,7 @@ $('#comparison').innerHTML = `<table>
   <caption class="sr-only">Villa specifications and listing links</caption>
   <thead><tr><td></td>${villas.map(v => `<th scope="col"><a href="#${v.slug}">
     <span class="picture"><img src="assets/photos/${v.slug}.jpg" loading="lazy" alt=""></span>
-    <span>${v.name} ${icon('diagonal')}</span><small>${v.code}</small></a></th>`).join('')}</tr></thead>
+    <span>${v.name}</span><small>${v.code}</small></a></th>`).join('')}</tr></thead>
   <tbody>${rows.map(([label,read]) => `<tr><th scope="row">${label}</th>${villas.map(v => `<td>${read(v)}</td>`).join('')}</tr>`).join('')}</tbody>
   <tfoot><tr><td></td>${villas.map(v => `<td>${bidLink(v,true)}${listingLink(v)}</td>`).join('')}</tr></tfoot>
 </table>`;
@@ -218,6 +223,7 @@ document.addEventListener('villa-photo', ({detail}) => {
     const [file, caption] = v.photos[next];
     side.dataset.index = next;
     side.setAttribute('aria-label', 'View ' + caption.toLowerCase() + ' in ' + v.name);
+    $('img', side).srcset = sideSources(file);
     $('img', side).src = 'assets/photos/' + file;
     $('span', side).firstChild.textContent = caption + ' ';
   }
@@ -337,6 +343,20 @@ function swipe(element, move) {
 const names = $('.villa-names');
 const choices = $$('button', names);
 const photos = covers.map(img => img.parentElement);
+function primeCover(i) {
+  const img = covers[i];
+  if (!img.dataset.src) return;
+  const source = img.previousElementSibling;
+  source.srcset = source.dataset.srcset;
+  img.srcset = img.dataset.srcset;
+  img.src = img.dataset.src;
+  delete img.dataset.src;
+}
+// The opening photograph gets the network first. On touch, anticipate a swipe.
+hero.addEventListener('touchstart', () => {
+  if (!navigator.connection?.saveData) primeCover((featured + 1) % covers.length);
+}, {once:true, passive:true});
+
 const explore = $('#explore');
 let visible = 0;
 let preview = null;
@@ -368,6 +388,7 @@ function finishCover() {
 async function revealCover(index, direction) {
   const ticket = ++requested;
   if (index === visible) return;
+  primeCover(index);
   const img = covers[index];
   if (!img.complete || !img.naturalWidth) {
     try { await img.decode(); } catch { return; }
@@ -415,8 +436,9 @@ async function revealCover(index, direction) {
 
 function indicate(index) {
   const button = choices[index];
-  names.style.setProperty('--line-x', button.offsetLeft + 'px');
-  names.style.setProperty('--line-w', button.offsetWidth + 'px');
+  const left = button.offsetLeft, width = button.offsetWidth;
+  names.style.setProperty('--line-x', left + 'px');
+  names.style.setProperty('--line-w', width + 'px');
   choices.forEach((item,i) => item.classList.toggle('lit', i === index));
 }
 function previewCover(index) {
@@ -500,20 +522,26 @@ names.addEventListener('focusout', e => {
 window.addEventListener('blur', () => previewCover(null));
 swipe(hero, changeCover);
 finishCover();
-indicate(featured);
 const nameObserver = new ResizeObserver(() => indicate(preview ?? featured));
 choices.forEach(button => nameObserver.observe(button));
 
-// Use the actual label for the second pass of the rollover, including its font metrics.
+// Nudge the label without moving its hit area.
 for (const button of [...choices, ...$$('a.button, .expand, .links .text-link')]) {
   const label = Array.from(button.childNodes).find(n => n.nodeType === 3 && n.textContent.trim());
   if (!label) continue;
   const slot = document.createElement('span');
   slot.className = 'roll';
-  const word = document.createElement('span');
-  word.textContent = label.textContent.trim();
-  slot.append(word);
+  slot.textContent = label.textContent.trim();
   label.replaceWith(slot);
+}
+// Let the rule follow the entry point. Keyboard focus uses the centred rule.
+for (const link of $$('main .text-link, #main-bid')) {
+  link.addEventListener('pointerenter', event => {
+    if (event.pointerType !== 'mouse' || motion.matches) return;
+    const box = link.getBoundingClientRect();
+    link.style.setProperty('--entry', (event.clientX - box.left) + 'px');
+  });
+  link.addEventListener('pointerleave', () => link.style.removeProperty('--entry'));
 }
 const navigation = $('#navigation');
 function underline(link) {
@@ -534,7 +562,10 @@ window.addEventListener('resize', () => navigation.classList.remove('tracking'))
 // Natural scrolling drives the camera push and the title. Sections remain ordinary anchors.
 const cap = n => Math.max(0, Math.min(1, n));
 const nativeTimeline = CSS.supports('animation-timeline: view()');
+const heroBase = $('.hero-base');
+const tourEnd = $('#compare');
 const chapters = panels.map(panel => ({
+  scene: $('.scene', panel),
   layers: $$('.exposure picture, .place h2, .place .eyebrow, .facts, .scene .shade', panel),
   amount: $('.villa-price span', panel),
   entered:false
@@ -550,10 +581,14 @@ if (!nativeTimeline) {
   window.addEventListener('resize', resetTimelines);
   $('#villas').addEventListener('focusout', () => { resetTimelines(); requestFrame(); });
 }
-function updateChapters(rects) {
+function updateChapters() {
   const height = window.innerHeight;
-  rects.forEach((rect, i) => {
-    const chapter = chapters[i];
+  // Read geometry together. Native view timelines need no further JS work
+  // once a property's opening amount has appeared.
+  const rects = chapters.map(c => nativeTimeline && c.entered ? null : c.scene.getBoundingClientRect());
+  chapters.forEach((chapter, i) => {
+    const rect = rects[i];
+    if (!rect) return;
     const progress = cap((height - rect.top) / (height + rect.height));
     if (!nativeTimeline && progress !== chapter.progress) {
       // Scrub the same CSS keyframes in engines without view timelines.
@@ -597,18 +632,27 @@ function frame() {
   queued = false;
   const h = hero.offsetHeight;
   preserveChapter(h);
-  const y = Math.max(0, -$('#top').getBoundingClientRect().top);
+  const y = Math.max(0, window.scrollY);
   const rects = panels.map(el => el.getBoundingClientRect());
   const i = rects.findIndex(r => r.top <= h * .48 && r.bottom > h * .48);
   active = villas[i] || null;
+
+  // The price panels reflow independently of photo height. While two villas
+  // share the screen, pin the visible seam on rotation, even in reverse order.
+  const incoming = rects.findIndex(r => r.top >= -1 && r.top < h);
+  const anchor = incoming < 0 ? i : incoming;
+  const end = Math.max(...rects.map(r => r.bottom));
+  const atEnd = end >= -1 && end < h;
   lastViewport = {
     width: window.innerWidth,
-    stage: panels[i], offset: i < 0 ? 0 : -rects[i].top / h
+    stage: atEnd ? tourEnd : panels[anchor],
+    offset: -(atEnd ? end : rects[anchor]?.top ?? 0) / h
   };
-  header.classList.toggle('solid', window.scrollY > h * .65);
-  $('.hero-base').style.visibility = !motion.matches && y > h * .46 ? 'hidden' : '';
+  if (!motion.matches) updateChapters();
+  header.classList.toggle('solid', y > h * .65);
+  const visibility = !motion.matches && y > h * .46 ? 'hidden' : '';
+  if (heroBase.style.visibility !== visibility) heroBase.style.visibility = visibility;
   if (motion.matches) return;
-  updateChapters(panels.map(panel => $('.scene', panel).getBoundingClientRect()));
   const t = cap(y / h);
   if (t !== lastHeroProgress) {
     hero.style.setProperty('--progress', t);
@@ -620,10 +664,15 @@ let lastHeroProgress;
 function requestFrame() {
   if (!queued) {
     queued = true;
-    requestAnimationFrame(frame);
+    requestAnimationFrame(() => { if (queued) frame(); });
   }
 }
-window.addEventListener('scroll', requestFrame, {passive: true});
+window.addEventListener('scroll', () => {
+  // Track the villa immediately, except when scrolling through a resize.
+  // Media queries must finish moving the gazebo before we measure the seam.
+  if (lastViewport?.width !== window.innerWidth) requestFrame();
+  else frame();
+}, {passive: true});
 window.addEventListener('resize', requestFrame);
 systemMotion.addEventListener('change', syncMotion);
 syncMotion();
@@ -632,4 +681,3 @@ window.addEventListener('popstate', resumeOrder);
 window.addEventListener('hashchange', rememberOrder);
 window.addEventListener('pageshow', frame);
 window.addEventListener('load', frame);
-frame();

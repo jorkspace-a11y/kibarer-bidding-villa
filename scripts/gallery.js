@@ -11,6 +11,8 @@ let galleryVilla;
 
   const screen = $('.gallery-screen', lightbox);
   const closeButton = $('.close', lightbox);
+  large.decoding = 'async';
+  large.fetchPriority = 'high';
   closeButton.autofocus = true;
   const zoomButton = document.createElement('button');
   zoomButton.type = 'button';
@@ -27,6 +29,12 @@ let galleryVilla;
   // Pan the fitted photograph, excluding any letterboxing from its bounds.
   // The shared-element flight needs the untransformed image box at both ends.
   let zoom, zoomMotion, lastTap, lastPointer;
+  // Size the fitted image, excluding the letterbox. Before decoding, use the
+  // widest frame in this set. At 2× use the selected photo's own proportions.
+  function frameSizes(scale = 1) {
+    const ratio = scale === 1 ? 1.77 : large.naturalWidth / large.naturalHeight;
+    return Math.ceil(Math.min(screen.clientWidth, screen.clientHeight * ratio) * scale) + 'px';
+  }
   function panTo(x, y) {
     zoom.x = Math.max(-zoom.limitX, Math.min(zoom.limitX, x));
     zoom.y = Math.max(-zoom.limitY, Math.min(zoom.limitY, y));
@@ -42,6 +50,7 @@ let galleryVilla;
   function setZoom(enlarge, point) {
     if (closing || !lightbox.open || !lightbox.classList.contains('is-ready') ||
         !large.naturalWidth || !!zoom === enlarge) return;
+    cancelPreview();
     if (flight) settle();
     stopTurn(large);
     const from = getComputedStyle(large).transform;
@@ -56,6 +65,7 @@ let galleryVilla;
       };
       screen.classList.add('enlarged');
       zoomButton.textContent = 'Zoom out';
+      large.sizes = frameSizes(2);
       panTo(point ? box.left + zoom.cx - point.clientX : 0, point ? box.top + zoom.cy - point.clientY : 0);
     }
     if (motion.matches) return;
@@ -76,13 +86,11 @@ let galleryVilla;
   function mark(strip, animate = false) {
     const button = $('[aria-pressed="true"]', strip);
     if (!button) return;
-    const {offsetLeft, offsetTop, offsetWidth, offsetHeight} = button;
+    const {offsetLeft, offsetWidth} = button;
     if (!offsetWidth) return;
     strip.classList.toggle('tracking', animate);
     strip.style.setProperty('--thumb-x', offsetLeft + 'px');
-    strip.style.setProperty('--thumb-y', offsetTop + 'px');
     strip.style.setProperty('--thumb-w', offsetWidth + 'px');
-    strip.style.setProperty('--thumb-h', offsetHeight + 'px');
   }
   const sizes = new ResizeObserver(entries => entries.forEach(({target}) => mark(target)));
   $$('.thumbs').forEach(strip => sizes.observe(strip));
@@ -104,32 +112,107 @@ let galleryVilla;
     }
   }
 
-  // Match the responsive candidate the browser will use. Do not download all
-  // three galleries on entry, or compete with a data-saving connection.
-  function warm(v, full) {
-    if (navigator.connection?.saveData) return;
-    for (const offset of [-1, 1]) {
-      const [src] = v.photos[(photoIndex.get(v) + offset + v.photos.length) % v.photos.length];
-      const next = new Image();
-      next.fetchPriority = 'low';
-      if (!full && matchMedia('(max-aspect-ratio:3/4)').matches) {
-        next.sizes = portraitSizes;
-        next.srcset = portrait(src);
-      } else {
-        next.sizes = full ? '100vw' : sceneSizes;
-        next.srcset = sources(src);
-      }
+  // Resolve the same candidate for a hover preview and the committed frame.
+  function candidate(file, full) {
+    const image = new Image();
+    image.decoding = 'async';
+    image.fetchPriority = 'low';
+    const vertical = !full && matchMedia('(max-aspect-ratio:3/4)').matches;
+    image.sizes = full ? frameSizes() : vertical ? portraitSizes : sceneSizes;
+    image.srcset = vertical ? portrait(file) : sources(file);
+    return image;
+  }
+  const constrained = () => navigator.connection?.saveData ||
+      ['slow-2g', '2g'].includes(navigator.connection?.effectiveType);
+  // Only warm one adjacent photograph after a deliberate selection. Passing
+  // through a section and rapidly stepping through a strip cost no prefetches.
+  let warmTimer;
+  function warm(v, full, direction = 1) {
+    clearTimeout(warmTimer);
+    if (constrained()) return;
+    warmTimer = setTimeout(() => {
+      if (full !== lightbox.open || zoom || preview || document.hidden) return;
+      const container = full ? screen : $('#' + v.slug + ' .scene');
+      const rect = container.getBoundingClientRect();
+      if (rect.bottom <= 0 || rect.top >= innerHeight) return;
+      const index = (photoIndex.get(v) + direction + v.photos.length) % v.photos.length;
+      candidate(v.photos[index][0], full);
+    }, 540);
+  }
+
+  // Peeking never changes the active photograph, comparison or saved index.
+  // The latest intent must still own the strip after the full image decodes.
+  let preview;
+  function cancelPreview() {
+    if (!preview) return;
+    const {timer, layer, caption, previous} = preview;
+    preview = null;
+    window.removeEventListener('scroll', cancelPreview);
+    clearTimeout(timer);
+    if (layer) {
+      layer.remove();
+      caption.textContent = previous;
+      caption.setAttribute('aria-live', 'polite');
     }
   }
-  const approaching = new IntersectionObserver(entries => {
-    for (const {target, isIntersecting} of entries) {
-      if (!isIntersecting) continue;
-      warm(villas[panels.indexOf(target)], false);
-      approaching.unobserve(target);
-    }
-  }, {threshold: .35});
-  panels.forEach(panel => approaching.observe(panel));
-
+  function peek(container, v, button) {
+    if (!button || preview?.button === button) return;
+    const full = container === lightbox;
+    if (closing || zoom || constrained() || button.getAttribute('aria-pressed') === 'true') return cancelPreview();
+    if (preview && preview.container !== container) cancelPreview();
+    const index = Number(button.dataset.index);
+    const [src, alt] = v.photos[index];
+    // Keep the previous preview visible when moving across adjacent buttons.
+    // Crossing a narrow gap should never flash the original frame.
+    const task = preview ??= {container};
+    task.button = button;
+    clearTimeout(task.timer);
+    window.addEventListener('scroll', cancelPreview, {once:true, passive:true});
+    task.timer = setTimeout(async () => {
+      if (full !== lightbox.open || flight) return cancelPreview();
+      const image = candidate(src, full);
+      try { await image.decode(); } catch {
+        if (preview === task && task.button === button) cancelPreview();
+        return;
+      }
+      if (preview !== task || task.button !== button) return;
+      const caption = $('.view-caption, .gallery-foot p', container);
+      if (task.layer) {
+        task.layer.getAnimations().forEach(animation => animation.cancel());
+        task.layer.dataset.frame = src;
+        task.layer.style.backgroundImage = 'url("' + image.currentSrc + '")';
+        caption.textContent = alt;
+        return;
+      }
+      const img = full ? large : $('.scene-image', container);
+      const layer = task.layer = document.createElement('span');
+      layer.className = 'photo-preview';
+      layer.dataset.frame = src;
+      layer.style.backgroundImage = 'url("' + image.currentSrc + '")';
+      img.parentElement.append(layer);
+      task.caption = caption;
+      task.previous = caption.textContent;
+      caption.setAttribute('aria-live', 'off');
+      caption.textContent = alt;
+      if (!motion.matches) {
+        const from = index > photoIndex.get(v) ? 'inset(0 100% 0 0)' : 'inset(0 0 0 100%)';
+        layer.animate([{clipPath:from}, {clipPath:'inset(0)'}], {duration:340, easing:ease});
+      }
+    }, 175);
+  }
+  function bindPreview(container, currentVilla) {
+    const strip = $('.thumbs', container);
+    strip.addEventListener('pointermove', e => {
+      if (e.pointerType === 'mouse' && !e.buttons) peek(container, currentVilla(), e.target.closest('button'));
+    });
+    strip.addEventListener('pointerleave', cancelPreview);
+    strip.addEventListener('focusin', e => {
+      if (e.target.matches('button:focus-visible')) peek(container, currentVilla(), e.target);
+    });
+    strip.addEventListener('focusout', e => {
+      if (!strip.contains(e.relatedTarget)) cancelPreview();
+    });
+  }
   function stopTurn(img) {
     const turn = turns.get(img);
     if (!turn) return;
@@ -151,6 +234,7 @@ let galleryVilla;
       const layer = document.createElement('span');
       layer.className = 'photo-outgoing';
       layer.style.backgroundImage = 'url("' + img.currentSrc + '")';
+      layer.style.backgroundPosition = getComputedStyle(img).objectPosition;
       img.after(layer);
       turn = {layer};
     }
@@ -158,7 +242,7 @@ let galleryVilla;
       const first = panels.indexOf(img.closest('.stage'));
       img.parentElement.style.backgroundImage = src === villas[first].photos[0][0] ? '' : 'none';
       img.previousElementSibling.srcset = portrait(src);
-    }
+    } else img.sizes = frameSizes();
     img.srcset = sources(src);
     img.src = 'assets/photos/' + src;
     img.alt = alt;
@@ -182,6 +266,8 @@ let galleryVilla;
   function select(v, index, direction) {
     if (closing) return;
     const current = (index + v.photos.length) % v.photos.length;
+    if (preview?.layer && Number(preview.button.dataset.index) === current) direction = 0;
+    cancelPreview();
     if (current === photoIndex.get(v)) return;
     const stage = $('#' + v.slug);
     const full = lightbox.open && galleryVilla === v;
@@ -195,7 +281,7 @@ let galleryVilla;
       setPhoto(large, src, alt, direction);
       label(lightbox, current, alt, direction);
     }
-    warm(v, full);
+    warm(v, full, direction || 1);
     document.dispatchEvent(new CustomEvent('villa-photo', {detail:{villa:v, index:current}}));
   }
 
@@ -257,6 +343,8 @@ let galleryVilla;
   }
 
   async function openGallery(v, button, source = button) {
+    cancelPreview();
+    clearTimeout(warmTimer);
     fitPhoto();
     galleryVilla = v;
     opener = button;
@@ -279,6 +367,8 @@ let galleryVilla;
   }
   async function closeGallery() {
     if (closing || !lightbox.open) return;
+    cancelPreview();
+    clearTimeout(warmTimer);
     if (zoom) setZoom(false);
     closing = true;
     if (zoomMotion) {
@@ -292,6 +382,7 @@ let galleryVilla;
 
   function move(v, step) { select(v, photoIndex.get(v) + step, step); }
   function controls(container, currentVilla) {
+    bindPreview(container, currentVilla);
     container.addEventListener('click', e => {
       const btn = e.target.closest('button');
       if (!btn) return;
@@ -370,7 +461,9 @@ let galleryVilla;
         e.target.closest('input,select,textarea,#villa-trigger,#receipt,header,[role="listbox"]')) return;
     const step = e.key === 'ArrowLeft' ? -1 : 1;
     if (lightbox.open) move(galleryVilla, step);
-    else if (active) move(active, step);
+    else if (e.target.closest('.thumbs')) {
+      move(villas[panels.indexOf(e.target.closest('.stage'))], step);
+    } else if (active) move(active, step);
     else if (window.scrollY < hero.offsetHeight / 2) changeCover(step);
     else return;
     e.preventDefault();
@@ -386,8 +479,11 @@ let galleryVilla;
     });
   });
   function stopMotion() {
+    cancelPreview();
+    clearTimeout(warmTimer);
     if (zoom || zoomMotion) fitPhoto();
     if (flight) settle();
+    if (lightbox.open && !closing) large.sizes = frameSizes();
     turns.forEach((_, img) => stopTurn(img));
   }
   window.addEventListener('resize', stopMotion);

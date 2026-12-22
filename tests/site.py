@@ -1,7 +1,8 @@
 """Check navigation, photography and local asset paths without sending offers."""
+import os
 from playwright.sync_api import expect, sync_playwright
 
-SITE = 'http://127.0.0.1:5198/'
+SITE = 'http://127.0.0.1:' + str(int(os.getenv('VILLA_PORT', '5198'))) + '/'
 VILLAS = ('ubud', 'ungasan', 'pejeng')
 
 

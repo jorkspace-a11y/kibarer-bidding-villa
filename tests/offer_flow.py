@@ -4,6 +4,7 @@ No remote traffic. The browser's WhatsApp window is replaced by a recorder,
 and the example backend is fulfilled entirely in Playwright's route handler.
 """
 import asyncio
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -12,7 +13,7 @@ from uuid import UUID
 
 from playwright.async_api import async_playwright, expect
 
-SITE = 'http://127.0.0.1:5198/'
+SITE = 'http://127.0.0.1:' + str(int(os.getenv('VILLA_PORT', '5198'))) + '/'
 MOCK = 'https://example.test/bids'
 PHONE = '+12025550148'
 NAME = 'QA Buyer & Partner'

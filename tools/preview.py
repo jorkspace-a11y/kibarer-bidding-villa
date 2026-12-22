@@ -1,5 +1,6 @@
 """Preview the public site on loopback without serving repository files."""
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,8 +25,9 @@ class Preview(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     ThreadingHTTPServer.request_queue_size = 32
-    with ThreadingHTTPServer(("127.0.0.1", 5198), Preview) as server:
-        print("Preview at http://127.0.0.1:5198/", flush=True)
+    port = int(os.getenv("VILLA_PORT", "5198"))
+    with ThreadingHTTPServer(("127.0.0.1", port), Preview) as server:
+        print(f"Preview at http://127.0.0.1:{server.server_port}/", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

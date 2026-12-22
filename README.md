@@ -1,5 +1,7 @@
 # Kibarer Bidding Villa
 
+This branch is the local V9 review. The approved page stays on `main` at `2f2ad44` until release approval. The review changes the gallery, photography crops, type, bid explanations and villa transitions. Opening ranges, offer calculations and the WhatsApp fallback are unchanged.
+
 [Open the live site](https://jorkspace-a11y.github.io/kibarer-bidding-villa/?v=8)
 
 One static page for exploring Ubud, Ungasan and Pejeng, comparing their terms and preparing a private offer. `index.html` on `main` is the only entry point. The shared `?v=8` address opens that same page.
@@ -13,6 +15,8 @@ python tools/preview.py
 ```
 
 Open [the local preview](http://127.0.0.1:5198/). The server exposes only the page, styles, scripts and assets on loopback. Reload the browser after editing. Stop the server with Ctrl+C.
+
+To run this branch beside the approved build on Windows, set `$env:VILLA_PORT='5209'` in both the server and test terminals first. Open [V9 on port 5209](http://127.0.0.1:5209/).
 
 ## Where to work
 
@@ -45,11 +49,12 @@ python -m pip install -r tests/requirements.txt
 python -m playwright install webkit
 python tests/site.py
 python tests/offer_flow.py
+python tests/scroll.py chrome webkit
 ```
 
 The site check visits each villa and its gallery at desktop and phone widths. The offer check exercises both the WhatsApp fallback and a mock API in Chrome and WebKit. It intercepts outgoing messages and never submits a real bid. For a Chrome-only check, run `python tests/offer_flow.py chrome`.
 
-Also test ordinary and reduced motion, reverse direction between villas, rotate with the gallery open, compare the three columns and check Back after changing the first villa.
+The scroll test checks all three starting orders, rapid reversals, viewport changes and Back. Before release, repeat rotation, browser toolbar changes and fast villa switching in mobile Safari and Android Chrome on physical devices. Check trackpad scrolling on macOS. The 3,840 px files are enhanced from 2,048 px publisher images. Replace them only with verified matching higher-resolution originals.
 
 ## Release and rollback
 
