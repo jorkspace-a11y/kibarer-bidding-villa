@@ -82,7 +82,7 @@ $('#villas').innerHTML = villas.map((v,i) => `
     <div class="scene">
       <picture>
         <source media="(max-aspect-ratio: 3/4)" srcset="${portrait(v.photos[0][0])}">
-        <img class="scene-image" loading="lazy" alt="${v.photos[0][1]}" src="assets/${v.photos[0][0]}" srcset="${sources(v.photos[0][0])}" sizes="${sceneSizes}">
+        <img class="scene-image" fetchpriority="low" alt="${v.photos[0][1]}" src="assets/${v.photos[0][0]}" srcset="${sources(v.photos[0][0])}" sizes="${sceneSizes}">
       </picture>
       <div class="shade"></div>
       <div class="stage-top">
@@ -328,7 +328,6 @@ function frame() {
   const h = hero.offsetHeight;
   preserveChapter(h);
   const y = Math.max(0, -$('#top').getBoundingClientRect().top);
-  const coverHold = $('#top').offsetHeight - h;
   const rects = panels.map(el => el.getBoundingClientRect());
   const i = rects.findIndex(r => r.top <= h * .48 && r.bottom > h * .48);
   active = villas[i] || null;
@@ -342,16 +341,6 @@ function frame() {
   const t = cap(y / h);
   hero.style.setProperty('--progress', t);
   hero.style.setProperty('--fade', cap(1 - t * 2.2));
-  hero.style.setProperty('--drift', cap((y - coverHold) / h) * .84);
-  rects.forEach((r, index) => {
-    if (r.top > h || r.bottom < 0) return;
-    const entering = cap(r.top / r.height);
-    const leaving = cap(-r.top / r.height);
-    const drift = cap((h - r.bottom) / h) * .78 - entering * .44;
-    panels[index].style.setProperty('--enter', entering);
-    panels[index].style.setProperty('--exit', leaving);
-    panels[index].style.setProperty('--drift', drift);
-  });
 }
 function requestFrame() {
   if (!queued) {
