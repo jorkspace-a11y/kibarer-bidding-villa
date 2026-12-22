@@ -2,7 +2,7 @@
 
 const villas = [
   {
-    slug: 'ubud', name: 'Ubud', code: 'VL2941', beds: 4, baths: 5,
+    slug: 'ubud', name: 'Ubud', code: 'VL2941', beds: 4, baths: 5, guideIdr: 6_430_000_000,
     land: '484', building: '231', tenure: 'Leasehold', term: '24 years',
     copy: 'The open dining pavilion faces the pool. Across the water, glass doors lead straight into the bedrooms.',
     listing: 'leasehold/ubud/villa-for-lease-in-ubud',
@@ -16,7 +16,7 @@ const villas = [
     ]
   },
   {
-    slug: 'ungasan', name: 'Ungasan', code: 'VL3187', beds: 2, baths: 2,
+    slug: 'ungasan', name: 'Ungasan', code: 'VL3187', beds: 2, baths: 2, guideIdr: 1_280_000_000,
     land: '400', building: '275', tenure: 'Leasehold', term: '11 years',
     copy: 'Two en-suite bedrooms open onto the pool terrace. A thatched gazebo sits in the garden among the palms.',
     listing: 'leasehold/bukit/stylish-two-bedroom-balinese-villa-for-lease-in-ungasan',
@@ -30,7 +30,7 @@ const villas = [
     ]
   },
   {
-    slug: 'pejeng', name: 'Pejeng', code: 'VL3440', beds: 4, baths: 4,
+    slug: 'pejeng', name: 'Pejeng', code: 'VL3440', beds: 4, baths: 4, guideIdr: 9_810_000_000,
     land: '1,500', building: '405', tenure: 'Freehold', term: '',
     copy: 'A two-storey home on 1,500 m² in Pejeng, Ubud. The upstairs lounge looks out over the garden and swimming pool.',
     listing: 'freehold/ubud/spacious-four-bedroom-property-for-sale-in-ubud-pejeng-vl3440',
@@ -59,6 +59,8 @@ const sources = file => {
 // shot in this set for the height calculation. The gallery shows full frames.
 const sceneSizes = '(max-aspect-ratio: 177/100) 177vh, 100vw';
 const fullListing = v => 'https://www.villabalisale.com/realestate-property/for-sale/villa/' + v.listing;
+// Public listing guides, rounded to Rp 10 million. Independent of bid validation.
+const billions = v => (v.guideIdr / 1e9).toFixed(2);
 const photoIndex = new Map(villas.map(v => [v, 0]));
 const bidLink = v => `<a class="button" data-bid="${v.code}" href="#offer" aria-label="Place a bid on ${v.name}">Place a bid ${icon('diagonal')}</a>`;
 const listingLink = v => `<a class="text-link" href="${fullListing(v)}" target="_blank" rel="noopener noreferrer" aria-label="View full listing for ${v.name}">Full listing ${icon('diagonal')}</a>`;
@@ -94,6 +96,7 @@ $('#villas').innerHTML = villas.map((v,i) => `
           <p class="facts">${v.beds} bedrooms &nbsp;·&nbsp; ${v.baths} bathrooms &nbsp;·&nbsp; ${v.land} m² land</p>
         </div>
         <div class="about">
+          <div class="villa-price">Indicative price <span>Rp ${billions(v)} billion</span></div>
           <p>${v.copy}</p>
           <div class="links">${bidLink(v)} ${listingLink(v)}</div>
         </div>
@@ -106,6 +109,7 @@ $('#villas').innerHTML = villas.map((v,i) => `
   </section>`).join('');
 
 const rows = [
+  ['Guide price', v => `<span class="table-price">Rp ${billions(v)} <span>billion</span></span>`],
   ['Bedrooms', v => v.beds], ['Bathrooms', v => v.baths],
   ['Land', v => v.land + ' m²'], ['Building', v => v.building + ' m²'],
   ['Tenure', v => v.tenure + (v.term ? `<span class="term">${v.term}</span>` : '')]
@@ -169,21 +173,32 @@ const hero = $('.hero');
 const covers = $$('.covers img');
 const panels = villas.map(v => $('#' + v.slug));
 const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const motion = { get matches() { return document.documentElement.hasAttribute('data-still') || systemMotion.matches; } };
+const root = document.documentElement;
+const motion = { get matches() { return root.hasAttribute('data-still'); } };
+const motionButtons = [$('#motion'), $('#motion-top')];
 $('#year').textContent = new Date().getFullYear();
 function syncMotion() {
-  $('#motion').hidden = systemMotion.matches;
-  $('#motion').textContent = motion.matches ? 'Enable motion' : 'Reduce motion';
+  const choice = root.dataset.motion;
+  root.toggleAttribute('data-still', choice ? choice === 'reduced' : systemMotion.matches);
+  for (const button of motionButtons) {
+    button.textContent = motion.matches ? 'Enable motion' : 'Reduce motion';
+  }
+  $('#motion-top').hidden = !systemMotion.matches && !motion.matches;
   requestFrame();
 }
-$('#motion').addEventListener('click', event => {
+function toggleMotion(event) {
   const button = event.currentTarget;
   const before = button.getBoundingClientRect().top;
-  const reduced = document.documentElement.toggleAttribute('data-still');
-  try { localStorage.setItem('villa-motion', reduced ? 'reduced' : 'full'); } catch {}
+  root.dataset.motion = motion.matches ? 'full' : 'reduced';
+  try { localStorage.setItem('villa-motion', root.dataset.motion); } catch {}
   syncMotion();
-  window.scrollBy({top:button.getBoundingClientRect().top - before, behavior:'instant'});
-});
+  if (button.id === 'motion') {
+    window.scrollBy({top:button.getBoundingClientRect().top - before, behavior:'instant'});
+  } else if (button.hidden) {
+    $('#explore').focus({preventScroll: true});
+  }
+}
+motionButtons.forEach(button => button.addEventListener('click', toggleMotion));
 let featured = 0;
 let active = null;
 
@@ -274,7 +289,7 @@ panels.forEach((panel,i) => galleryControls(panel, () => villas[i]));
 galleryControls(lightbox, () => galleryVilla);
 document.addEventListener('keydown', e => {
   if (!['ArrowLeft','ArrowRight'].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey ||
-      e.target.closest('input,select,textarea,#review,header')) return;
+      e.target.closest('input,select,textarea,#receipt,header')) return;
   const step = e.key === 'ArrowLeft' ? -1 : 1;
   if (lightbox.open) movePhoto(galleryVilla, step);
   else if (active) movePhoto(active, step);

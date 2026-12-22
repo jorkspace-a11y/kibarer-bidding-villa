@@ -10,13 +10,24 @@
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/portrait/hero.webp" media="(max-aspect-ratio: 3/4)" as="image" fetchpriority="high">
   <link rel="preload" href="assets/hero.webp" media="not all and (max-aspect-ratio: 3/4)" imagesrcset="assets/hero.webp 2048w, assets/4k/hero.webp?v=2 3840w" imagesizes="(max-aspect-ratio: 3/2) 150vh, 100vw" as="image" fetchpriority="high">
-  <script>try { if (localStorage.getItem('villa-motion') === 'reduced') document.documentElement.dataset.still = ''; } catch {}</script>
+  <script>
+    // Resolve the preference before the first paint, including a site-specific opt-in.
+    (() => {
+      const root = document.documentElement;
+      let choice;
+      try { choice = localStorage.getItem('villa-motion'); } catch {}
+      if (choice === 'full' || choice === 'reduced') root.dataset.motion = choice;
+      if (choice === 'reduced' || (choice !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        root.dataset.still = '';
+      }
+    })();
+  </script>
   <link rel="preload" href="assets/0.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/3.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/type.css">
-  <link rel="stylesheet" href="site.css?v=2">
-  <script defer src="site.js?v=3"></script>
-  <script defer src="bid.js"></script>
+  <link rel="stylesheet" href="site.css?v=4">
+  <script defer src="site.js?v=4"></script>
+  <script defer src="bid.js?v=4"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -73,7 +84,10 @@
             <button type="button" aria-pressed="false">Ungasan</button>
             <button type="button" aria-pressed="false">Pejeng</button>
           </div>
-          <a id="explore" href="#ubud" aria-live="polite">Explore Ubud</a>
+          <div class="hero-actions">
+            <button type="button" id="motion-top" hidden>Enable motion</button>
+            <a id="explore" href="#ubud" aria-live="polite">Explore Ubud</a>
+          </div>
         </div>
       </section>
     </div>
@@ -89,9 +103,8 @@
     <section id="process" class="section two-col">
       <h2>How to bid</h2>
       <ol class="steps">
-        <li><h3>Choose a villa</h3><p>Explore the photos and compare the details. You can open the full listing for each property.</p></li>
-        <li><h3>Name your price</h3><p>Enter your offer in Indonesian rupiah, along with your contact details and when you’d like to buy.</p></li>
-        <li><h3>Send it privately</h3><p>Review your bid, then send it in WhatsApp. Kibarer will take your offer to the owner and follow up with you directly.</p></li>
+        <li><h3>Choose a villa</h3><p>Explore the photos, compare the properties and check each villa’s indicative price.</p></li>
+        <li><h3>Make your offer</h3><p id="offer-step">Enter your offer in rupiah, your contact details and when you’d like to buy. Send the prepared message in WhatsApp to reach Kibarer.</p></li>
       </ol>
     </section>
     <section id="faq" class="section two-col">
@@ -100,19 +113,23 @@
         <details><summary>Can other buyers see my bid?</summary><p>No. You send your offer directly to Kibarer for the owner to consider. There’s no public bidding history.</p></details>
         <details><summary>Can I visit a villa before bidding?</summary><p><a class="text-link" href="https://wa.me/6287700151000?text=Hello%20Kibarer%2C%20I%27d%20like%20to%20arrange%20a%20villa%20viewing." target="_blank" rel="noopener noreferrer">Ask Kibarer about a viewing</a> and include the villa name or listing code so the team can check availability.</p></details>
         <details><summary>How do I know if the owner accepts?</summary><p>Kibarer will contact you directly with the owner’s response. Sending a bid doesn’t reserve the villa or guarantee acceptance.</p></details>
-        <details><summary>Do I pay anything on this page?</summary><p>No. The form prepares a WhatsApp message. It doesn’t collect payment or request bank details.</p></details>
+        <details><summary>What does the indicative price mean?</summary><p>It’s the villa’s published asking price rounded to the nearest Rp 10 million. You can propose a different amount. Other buyers’ offers stay private.</p></details>
+        <details><summary>Do I pay anything on this page?</summary><p>No. Placing an offer is free. We don’t collect payment or ask for bank details here.</p></details>
       </div>
     </section>
     <section id="offer" class="section two-col">
       <div>
-        <h2>Place a<br>private bid</h2>
+        <h2>Place a <br>private bid</h2>
         <figure id="chosen" hidden><img alt=""><figcaption></figcaption></figure>
       </div>
-      <form id="bid-form" novalidate autocomplete="on" method="dialog">
-        <label>Villa<select id="villa" required><option value="">Choose a villa</option></select><small></small></label>
+      <form id="bid-form" novalidate autocomplete="on" method="dialog" data-endpoint="">
+        <div>
+          <label>Villa<select id="villa" required><option value="">Choose a villa</option></select><small></small></label>
+          <p class="price-guide" id="guide" aria-live="polite" hidden>Indicative price <span id="guide-price"></span></p>
+        </div>
         <label>Your bid in rupiah (IDR)<span class="money"><span>Rp</span><input type="text" id="amount" inputmode="numeric" placeholder="Enter your amount" autocomplete="off" required></span><small></small></label>
         <label>Full name<input id="name" autocomplete="name" maxlength="100" required><small></small></label>
-        <label>Phone number<input type="tel" id="phone" autocomplete="tel" placeholder="+62" maxlength="30" required><small></small></label>
+        <label>WhatsApp number<input type="tel" id="phone" autocomplete="tel" placeholder="+62" maxlength="30" required><small></small></label>
         <label>When are you looking to buy?
           <select id="timeline" required>
             <option value="">Choose a timeframe</option>
@@ -122,8 +139,9 @@
           </select><small></small>
         </label>
         <div>
-          <button type="submit" class="button">Review my bid <svg><use href="#arrow"/></svg></button>
-          <p class="note">Your bid stays on this device until you continue to WhatsApp. You choose when to send it.</p>
+          <button type="submit" class="button"><span id="bid-action">Continue to WhatsApp</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <p id="bid-note" class="note">WhatsApp will open with your offer ready. Tap Send there so Kibarer receives it.</p>
+          <p id="bid-status" role="alert"></p>
         </div>
       </form>
     </section>
@@ -169,13 +187,12 @@
     </div>
     <div class="gallery-foot"><p aria-live="polite"></p><div class="thumbs"></div></div>
   </dialog>
-  <dialog id="review" aria-labelledby="review-title">
-    <button class="circle close" type="button" aria-label="Close review"><svg><use href="#cross"/></svg></button>
-    <h2 id="review-title">Review your bid</h2>
+  <dialog id="receipt" aria-labelledby="receipt-title" aria-describedby="receipt-note">
+    <button class="circle close" type="button" aria-label="Close confirmation"><svg><use href="#cross"/></svg></button>
+    <h2 id="receipt-title">Offer received</h2>
     <dl></dl>
-    <p class="note">Continue to WhatsApp to send this offer to Kibarer Property.</p>
-    <a id="whatsapp" class="button" target="_blank" rel="noopener noreferrer"><svg><use href="#wa"/></svg>Continue to WhatsApp</a>
-    <button type="button" class="edit text-link">Edit bid</button>
+    <p class="note" id="receipt-note"></p>
+    <button type="button" class="button" id="receipt-done">Done</button>
   </dialog>
 </body>
 </html>
