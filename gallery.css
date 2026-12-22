@@ -1,0 +1,65 @@
+/* The scene's picture owns scroll motion. Its two photo layers move independently. */
+.scene, .gallery-screen { touch-action: pan-y pinch-zoom }
+.gallery-screen { position: relative }
+.gallery-screen img { min-width: 0; pointer-events: none }
+.photo-outgoing {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
+  pointer-events: none;
+}
+.gallery-screen .photo-outgoing { background-size: contain; background-color: #090a09 }
+.scene.is-dragging, #lightbox.is-dragging { cursor: grabbing; user-select: none }
+.expand:hover svg, .expand:focus-visible svg { transform: scale(1.14) }
+.expand svg { transition: transform .3s var(--ease) }
+.thumbs { position: relative }
+.thumbs button[aria-pressed=true] { outline: none }
+.thumbs::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--thumb-w, 0px);
+  height: var(--thumb-h, 0px);
+  transform: translate(var(--thumb-x, 0px), var(--thumb-y, 0px));
+  outline: 1px solid white;
+  outline-offset: clamp(1px, .22vw, 3px);
+  pointer-events: none;
+}
+.thumbs.tracking::after { transition: transform .48s cubic-bezier(.22,.68,.18,1) }
+.thumbs button:focus-visible { outline: 2px solid white; outline-offset: 4px }
+.thumbs img { transition: opacity .3s, transform .36s var(--ease) }
+@media (hover:hover) and (pointer:fine) {
+  .gallery-screen { cursor: grab }
+  .thumbs button:hover img { transform: scale(1.045) }
+}
+
+/* Keep the real scene visible behind the dialog until the full frame is ready. */
+#lightbox { background: transparent; overflow: hidden; isolation: isolate }
+#lightbox::backdrop { background: transparent }
+#lightbox::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #090a09;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity .37s cubic-bezier(.62,.04,.36,1) .24s;
+}
+#lightbox.is-ready::before { transition-delay: 0s }
+#lightbox .gallery-screen img { transform-origin: 0 0 }
+#lightbox.is-loading .gallery-screen { visibility: hidden }
+#lightbox .gallery-head, #lightbox .gallery-foot {
+  position: relative;
+  z-index: 1;
+  opacity: 0;
+  transform: translateY(-12px);
+  transition: opacity .22s, transform .33s var(--ease);
+}
+#lightbox .gallery-foot { transform: translateY(12px) }
+#lightbox.is-ready::before, #lightbox.is-ready .gallery-head, #lightbox.is-ready .gallery-foot {
+  opacity: 1;
+  transform: none;
+}
+#lightbox.is-ready .gallery-head, #lightbox.is-ready .gallery-foot { transition-delay: .22s }
+#lightbox.is-loading .gallery-head { opacity: 1; transform: none }
+#lightbox.is-loading #gallery-title { visibility: hidden }

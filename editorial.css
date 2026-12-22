@@ -1,0 +1,132 @@
+/* Compare, how to bid and buyer questions. Keep the native table and details. */
+#comparison {
+  --gutter: clamp(10px, 1.25vw, 30px);
+  --column: rgb(246 243 235 / 5%);
+}
+#comparison tr > :not(:first-child) {
+  padding-inline: var(--gutter);
+  transition: background-color .22s ease, color .22s ease;
+}
+#comparison tbody td { font-variant-numeric: tabular-nums }
+#comparison tbody th { transition: color .22s ease }
+#comparison tbody tr:last-child td { font-weight: 500 }
+#comparison .term { font-weight: 400 }
+#comparison tfoot td { padding-bottom: 10px }
+#comparison thead a:focus-visible, #faq summary:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 4px;
+  box-shadow: none;
+}
+#comparison:has(tr > :nth-child(2) :focus-visible) tr > :nth-child(2),
+#comparison:has(tr > :nth-child(3) :focus-visible) tr > :nth-child(3),
+#comparison:has(tr > :nth-child(4) :focus-visible) tr > :nth-child(4) {
+  background-color: var(--column);
+}
+#comparison thead a:focus-visible img { transform: scale(1.045) }
+
+@media (hover:hover) {
+  #comparison:has(tr > :nth-child(2):hover) tr > :nth-child(2),
+  #comparison:has(tr > :nth-child(3):hover) tr > :nth-child(3),
+  #comparison:has(tr > :nth-child(4):hover) tr > :nth-child(4) {
+    background-color: var(--column);
+  }
+  #comparison tbody tr:nth-child(-n+2):hover > td {
+    background-color: rgb(246 243 235 / 9%);
+    color: white;
+  }
+  #comparison tbody tr:nth-child(-n+2):hover > td:hover { background-color: rgb(246 243 235 / 15%) }
+  #comparison tbody tr:hover th { color: white }
+  html:not([data-still]) #comparison thead a:hover img {
+    transform: translate(var(--pan-x, 0%), var(--pan-y, 0%)) scale(1.075);
+  }
+}
+html[data-still] #comparison thead a img { transform: none }
+
+@media (max-width: 820px) {
+  #comparison {
+    --label: clamp(80px, 22vw, 122px);
+    --gutter: clamp(7px, 1.8vw, 12px);
+    overflow-x: auto;
+    margin-inline: 0 calc(-1 * var(--pad));
+    padding-inline-end: 3vw;
+    scroll-padding-inline-start: var(--label);
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--soft) transparent;
+  }
+  #comparison table {
+    min-width: calc(var(--label) + clamp(318px, 1.5 * (97vw - var(--pad) - var(--label)), 555px));
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  #comparison tr > :first-child {
+    width: var(--label);
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--ink);
+  }
+  #comparison tbody tr > * { border-top: 1px solid var(--line) }
+  #comparison tbody tr:last-child > * { border-bottom: 1px solid var(--line) }
+  #comparison tbody :is(td,th) { font-size: clamp(13px, 3.5vw, 16px); line-height: 1.4 }
+  #comparison thead th { font-size: clamp(30px, 8vw, 42px) }
+  #comparison .picture img { aspect-ratio: 1 }
+  #comparison tfoot .button { width: 100%; padding-inline: 0; font-size: clamp(13px, 3.5vw, 15px) }
+  #comparison tfoot .text-link { margin-inline: auto }
+}
+
+/* The cross becomes a minus around its centre. */
+#faq summary { position: relative; color: var(--paper); transition: color .24s ease }
+#faq summary:focus-visible { outline-offset: 1px }
+#faq summary::before, #faq summary::after {
+  content: "";
+  width: 16px;
+  height: 2px;
+  flex: none;
+  background: currentColor;
+  transform: none;
+  transition: transform .4s var(--ease);
+}
+#faq summary::before { position: absolute; right: 0; transform: rotate(90deg) }
+#faq details[open]:not(.closing) summary::before { transform: rotate(180deg) }
+#faq details p { overflow: clip }
+#faq details p:focus-within { overflow: visible }
+@media (hover:hover) {
+  #faq summary:hover { color: var(--soft) }
+  #process .steps li::before, #process .steps p { transition: color .26s ease }
+  #process .steps li:hover::before, #process .steps li:hover p { color: var(--paper) }
+}
+@media (forced-colors: active) {
+  #faq summary::before, #faq summary::after { background: CanvasText }
+}
+
+/* Each group reveals once. No content is hidden before JS loads. */
+@keyframes editorial-title {
+  from { clip-path: inset(-10% 100% -10% -5%) }
+  to { clip-path: inset(-10% -5% -10% -5%) }
+}
+@keyframes editorial-photo {
+  from { clip-path: inset(0 0 100% 0) }
+  to { clip-path: inset(0) }
+}
+@keyframes editorial-ink { from { opacity: 0 } }
+html:not([data-still]) :is(.editorial-in h2, h2.editorial-in) {
+  animation: editorial-title .72s var(--ease) backwards;
+}
+html:not([data-still]) #compare .intro.editorial-in p,
+html:not([data-still]) #comparison .editorial-in th a > :not(.picture) {
+  animation: editorial-ink .52s ease calc(.12s + var(--delay, 0s)) backwards;
+}
+html:not([data-still]) #comparison .editorial-in .picture {
+  animation: editorial-photo .78s var(--ease) var(--delay) backwards;
+}
+html:not([data-still]) #comparison tbody tr.editorial-in,
+html:not([data-still]) #faq details.editorial-in,
+html:not([data-still]) #process li.editorial-in :is(h3,p) {
+  animation: editorial-ink .52s ease var(--delay) backwards;
+}
+html:not([data-still]) #process li.editorial-in::before {
+  animation: editorial-title .58s var(--ease) var(--delay) backwards;
+}
+#faq details.editorial-in:focus-within,
+#comparison .editorial-in th a:focus-visible > * { animation: none !important }

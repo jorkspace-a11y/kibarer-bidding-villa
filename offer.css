@@ -1,0 +1,99 @@
+.villa-price span, .price-guide span, #asking-price, #amount, #receipt dd {
+  font-variant-numeric: tabular-nums;
+}
+.price-motion { display: none }
+@media (forced-colors: none) {
+  html:not([data-still]) :is(.price-guide, .villa-price) span:has(> .price-motion) {
+    position: relative; color: transparent; text-shadow: none;
+  }
+  html:not([data-still]) :is(.price-guide, .villa-price) span:has(> .price-motion) > .price-motion {
+    display: block; position: absolute; inset: 0; font: inherit; white-space: pre;
+    pointer-events: none; color: var(--paper);
+  }
+}
+.price-motion i { font: inherit }
+.price-motion i::before { content: attr(data-glyph) }
+.price-digit { display: inline-block; animation: price-settle .38s var(--ease) backwards }
+@keyframes price-settle {
+  from { transform: translateY(var(--offset)); opacity: .62 }
+}
+#chosen img.resolved { animation: preview-in .46s var(--ease) }
+#chosen figcaption { text-wrap: balance }
+@keyframes preview-in {
+  from { clip-path: inset(0 0 7%); opacity: .74 }
+}
+
+/* Leave the select in the form for restores and programmatic changes. */
+#villa.sr-only { min-height: 0; padding: 0; pointer-events: none }
+#bid-form > div:first-child { display: flex; flex-direction: column }
+#bid-form label[for="villa-trigger"] { display: contents }
+#villa-error { order: 1 }
+#guide { order: 2 }
+.villa-picker { position: relative }
+#villa-trigger {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; min-height: 54px; padding: 8px 0;
+  border-bottom: 1px solid #ffffff70; font-size: 18px; text-align: left;
+}
+#villa-trigger svg { width: 16px; height: 16px; transition: transform .24s var(--ease) }
+#villa-trigger[aria-expanded=true] svg { transform: rotate(180deg) }
+#villa-options {
+  position: absolute; z-index: 4; inset-inline: 0; top: 100%; overflow-y: auto;
+  overscroll-behavior: contain; background: var(--ink); border: 1px solid var(--line);
+  animation: villa-list-in .24s var(--ease);
+}
+#villa-options.above { bottom: 100%; top: auto }
+@keyframes villa-list-in {
+  from { transform: translateY(-4px); opacity: .4 }
+}
+#villa-options [role="option"] {
+  display: flex; align-items: center; gap: 14px; padding: 11px 14px;
+  cursor: pointer; color: var(--soft); transition: background-color .18s, color .18s;
+}
+#villa-options [role="option"] + [role="option"] { border-top: 1px solid var(--line) }
+#villa-options img { width: 68px; aspect-ratio: 1.6; flex-shrink: 0 }
+#villa-options svg {
+  margin-left: auto; width: 16px; opacity: 0; transform: translate(-3px,3px);
+  transition: opacity .18s, transform .18s var(--ease);
+}
+#villa-options [aria-selected=true] { color: var(--paper) }
+#villa-options [aria-selected=true] svg { opacity: 1; transform: none }
+#villa-options .highlight { background: #ffffff12; color: var(--paper) }
+@media (hover:hover) {
+  #villa-options:has([role="option"]:hover) .highlight:not(:hover) { background: transparent }
+  #villa-options [role="option"]:hover { background: #ffffff12; color: var(--paper) }
+  #villa-trigger:hover { border-color: var(--paper) }
+}
+
+#bid-form :is(input,select,.money), #villa-trigger {
+  transition: border-color .18s, background-color .18s;
+}
+#bid-form :is(label > input,select,.money):focus-within,
+#villa-trigger:focus, #villa-trigger[aria-expanded=true] {
+  background-color: #ffffff06; border-color: var(--paper);
+}
+#bid-form .money span { transition: color .18s }
+#bid-form .money:focus-within span { color: var(--paper) }
+#bid-form .invalid :is(input,select,.money), #villa-trigger[aria-invalid=true] { border-color: #ffa683 }
+#bid-form label small {
+  display: block; interpolate-size: allow-keywords;
+  transition: height .18s var(--ease), margin-top .18s var(--ease);
+}
+#bid-form label small:empty { height: 0; margin-top: 0 }
+#bid-form label small:not(:empty), #bid-status:not(:empty) { animation: bid-feedback .2s var(--ease) }
+@keyframes bid-feedback {
+  from { transform: translateY(-3px); opacity: .52 }
+}
+#bid-form[aria-busy=true] .button svg { animation: bid-pending 1.2s ease-in-out infinite alternate }
+@keyframes bid-pending {
+  to { transform: translate(2px,-2px); opacity: .44 }
+}
+@media (max-width: 650px) {
+  #villa-trigger { min-height: 48px; font-size: 16px }
+  #villa-options [role="option"] { gap: 10px; padding: 9px 10px }
+  #villa-options img { width: 58px }
+}
+@media (min-width: 2100px) {
+  #villa-trigger, #villa-options { font-size: 1vw }
+  #villa-options img { width: 4.2vw }
+}

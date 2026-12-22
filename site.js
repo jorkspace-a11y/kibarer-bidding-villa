@@ -94,10 +94,10 @@ $('#locations').innerHTML = villas.map(v =>
 $('#villas').innerHTML = villas.map((v,i) => `
   <section class="stage" id="${v.slug}" aria-labelledby="${v.slug}-heading">
     <div class="scene">
-      <picture>
+      <div class="exposure"><picture>
         <source media="(max-aspect-ratio: 3/4)" srcset="${portrait(v.photos[0][0])}">
         <img class="scene-image" fetchpriority="low" alt="${v.photos[0][1]}" src="assets/${v.photos[0][0]}" srcset="${sources(v.photos[0][0])}" sizes="${sceneSizes}">
-      </picture>
+      </picture></div>
       <div class="shade"></div>
       <div class="stage-top">
         <span class="eyebrow">${v.code}</span>
@@ -198,10 +198,15 @@ $('#year').textContent = new Date().getFullYear();
 function syncMotion() {
   const choice = root.dataset.motion;
   root.toggleAttribute('data-still', choice ? choice === 'reduced' : systemMotion.matches);
+  resetTimelines();
   for (const button of motionButtons) {
     button.textContent = motion.matches ? 'Enable motion' : 'Reduce motion';
   }
   $('#motion-top').hidden = !systemMotion.matches && !motion.matches;
+  if (motion.matches) {
+    endIntro();
+    finishCover();
+  }
   requestFrame();
 }
 function toggleMotion(event) {
@@ -210,6 +215,10 @@ function toggleMotion(event) {
   root.dataset.motion = motion.matches ? 'full' : 'reduced';
   try { localStorage.setItem('villa-motion', root.dataset.motion); } catch {}
   syncMotion();
+  if (!motion.matches && button.id === 'motion-top' && window.scrollY < 10) {
+    introEnded = false;
+    root.classList.remove('intro-done');
+  }
   if (button.id === 'motion') {
     window.scrollBy({top:button.getBoundingClientRect().top - before, behavior:'instant'});
   } else if (button.hidden) {
@@ -239,93 +248,217 @@ function swipe(element, move) {
   }, {passive: true});
 }
 
+const names = $('.villa-names');
+const choices = $$('button', names);
+const photos = covers.map(img => img.parentElement);
+const explore = $('#explore');
+let visible = 0;
+let preview = null;
+let requested = 0;
+let wipe = null;
+let backing;
+let introEnded = false;
+
+function endIntro() {
+  if (introEnded) return;
+  introEnded = true;
+  root.classList.add('intro-done');
+}
+for (const event of ['pointerdown','keydown','wheel','touchstart','scroll']) {
+  window.addEventListener(event, endIntro, {passive:true, once:true, capture:true});
+}
+
+// One live image per villa. Never uncover a frame that is still decoding.
+function finishCover() {
+  wipe = null;
+  backing?.remove();
+  backing = null;
+  photos.forEach((layer, i) => {
+    for (const animation of layer.getAnimations()) animation.cancel();
+    layer.style.zIndex = i === visible ? 1 : 0;
+    layer.style.visibility = i === visible ? 'visible' : 'hidden';
+  });
+}
+async function revealCover(index, direction) {
+  const ticket = ++requested;
+  if (index === visible) return;
+  const img = covers[index];
+  if (!img.complete || !img.naturalWidth) {
+    try { await img.decode(); } catch { return; }
+  }
+  if (ticket !== requested) return;
+  const old = visible;
+  visible = index;
+  covers.forEach((item, i) => item.classList.toggle('current', i === visible));
+  if (motion.matches || !img.animate) return finishCover();
+  endIntro();
+  // Reversing a hover halfway through follows the same edge back.
+  if (wipe && wipe.back === index) {
+    wipe.back = old;
+    wipe.animations.forEach(animation => animation.reverse());
+    return;
+  }
+  const incoming = photos[index];
+  const outgoing = photos[old];
+  const dir = direction || Math.sign(index - old);
+  // Keep the existing stack underneath the new layer until its mask is full.
+  // Three fast changes can reuse its bottom photo while both others are masked.
+  if (wipe && !backing && incoming.style.visibility === 'visible') {
+    backing = incoming.cloneNode(true);
+    backing.querySelector('img').classList.remove('current');
+    backing.setAttribute('aria-hidden','true');
+    backing.style.zIndex = 0;
+    incoming.parentNode.append(backing);
+  }
+  incoming.getAnimations().forEach(a => a.cancel());
+  incoming.style.zIndex = 1 + Math.max(...photos.map(layer => +layer.style.zIndex));
+  incoming.style.visibility = 'visible';
+  const timing = {duration: preview === null ? 970 : 810, easing:'cubic-bezier(.65,0,.15,1)', fill:'both'};
+  const front = incoming.animate([
+    {clipPath: dir > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)', transform:'scale(1.064)'},
+    {clipPath:'inset(0 0 0 0)', transform:'scale(1)'}
+  ], timing);
+  const back = outgoing.animate([
+    {translate:'0% 0', scale:'1'},
+    {translate:(-1.4 * dir) + '% 0', scale:'1.034'}
+  ], timing);
+  wipe = {back:old, animations:[front,back]};
+  front.onfinish = () => {
+    if (wipe?.animations[0] === front) finishCover();
+  };
+}
+
+function indicate(index) {
+  const button = choices[index];
+  names.style.setProperty('--line-x', button.offsetLeft + 'px');
+  names.style.setProperty('--line-w', button.offsetWidth + 'px');
+  choices.forEach((item,i) => item.classList.toggle('lit', i === index));
+}
+function previewCover(index) {
+  if (preview === index) return;
+  preview = index;
+  const target = index ?? featured;
+  indicate(target);
+  revealCover(target);
+}
 function changeCover(delta) {
+  const previous = featured;
   featured = (featured + delta + villas.length) % villas.length;
+  preview = null;
+  indicate(featured);
+  revealCover(featured, Math.sign(delta));
+  if (featured === previous) return;
   const v = villas[featured];
   covers.forEach((el, i) => {
-    el.classList.toggle('current', i === featured);
     el.setAttribute('aria-hidden', String(i !== featured));
   });
-  $$('.villa-names button').forEach((button,i) => button.setAttribute('aria-pressed', String(i === featured)));
-  $('#explore').textContent = 'Explore ' + v.name;
-  $('#explore').hash = v.slug;
+  choices.forEach((button,i) => button.setAttribute('aria-pressed', String(i === featured)));
+  const label = document.createElement('span');
+  label.textContent = 'Explore ' + v.name;
+  explore.replaceChildren(label);
+  explore.hash = v.slug;
+  if (!motion.matches) {
+    label.animate([{clipPath:'inset(0 100% -5px 0)'},{clipPath:'inset(0 0% -5px 0)'}],
+      {duration:430, easing:'cubic-bezier(.2,.7,.2,1)'});
+  }
   // Scrolling and the explore link both take the visitor to the chosen villa first.
   villas.forEach((_,i) => $('#villas').append(panels[(i + featured) % villas.length]));
+  resetTimelines();
   frame();
 }
-$$('.villa-names button').forEach((button,i) => {
+choices.forEach((button,i) => {
+  button.addEventListener('pointerenter', event => {
+    if (event.pointerType === 'mouse') previewCover(i);
+  });
+  button.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || motion.matches) return;
+    const rect = button.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - .5;
+    button.style.setProperty('--drift', (x * 5).toFixed(1) + 'px');
+  });
+  button.addEventListener('pointerleave', () => button.style.removeProperty('--drift'));
+  button.addEventListener('focus', () => {
+    if (button.matches(':focus-visible')) previewCover(i);
+  });
   button.addEventListener('click', () => changeCover(i - featured));
 });
+names.addEventListener('pointerleave', () => previewCover(null));
+names.addEventListener('focusout', e => {
+  if (!names.contains(e.relatedTarget)) previewCover(null);
+});
+window.addEventListener('blur', () => previewCover(null));
 swipe(hero, changeCover);
+finishCover();
+indicate(featured);
+const nameObserver = new ResizeObserver(() => indicate(preview ?? featured));
+choices.forEach(button => nameObserver.observe(button));
 
-const lightbox = $('#lightbox');
-let galleryVilla;
-function updatePhoto(v, index) {
-  const current = (index + v.photos.length) % v.photos.length;
-  photoIndex.set(v, current);
-  const [src, alt] = v.photos[current];
-  const stage = $('#' + v.slug);
-  const img = $('.scene-image', stage);
-  const path = 'assets/' + src;
-  if (path !== img.getAttribute('src')) {
-    img.previousElementSibling.srcset = portrait(src);
-    img.srcset = sources(src);
-    img.src = path;
-    img.alt = alt;
-    if (!motion.matches) img.animate([{opacity: .55}, {opacity: 1}], {duration: 350});
-  }
-  $('.view-caption', stage).textContent = alt;
-  const mark = root => $$('.thumbs button', root).forEach((btn,i) => btn.setAttribute('aria-pressed', String(i === current)));
-  mark(stage);
-  if (lightbox.open && v === galleryVilla) {
-    const large = $('.gallery-screen img');
-    large.srcset = sources(src);
-    large.src = path;
-    large.alt = alt;
-    $('.gallery-foot p').textContent = alt;
-    mark(lightbox);
-  }
+// Use the actual label for the second pass of the rollover, including its font metrics.
+for (const button of [...choices, ...$$('a.button, .expand, .links .text-link')]) {
+  const label = Array.from(button.childNodes).find(n => n.nodeType === 3 && n.textContent.trim());
+  if (!label) continue;
+  const slot = document.createElement('span');
+  slot.className = 'roll';
+  const word = document.createElement('span');
+  word.textContent = label.textContent.trim();
+  slot.append(word);
+  label.replaceWith(slot);
 }
-function movePhoto(v, step) { updatePhoto(v, photoIndex.get(v) + step); }
-function galleryControls(root, currentVilla) {
-  root.addEventListener('click', e => {
-    const btn = e.target.closest('button');
-    if (!btn) return;
-    const v = currentVilla();
-    if (btn.matches('[data-index]')) updatePhoto(v, Number(btn.dataset.index));
-    if (btn.matches('.expand')) {
-      galleryVilla = v;
-      $('.thumbs', lightbox).innerHTML = thumbnails(v);
-      $('#gallery-title').textContent = v.name + ' · ' + v.code;
-      lightbox.showModal();
-      updatePhoto(v, photoIndex.get(v));
-    }
-  });
-  swipe(root, step => movePhoto(currentVilla(), step));
+const navigation = $('#navigation');
+function underline(link) {
+  if (!link || innerWidth <= 820) return;
+  const rect = link.getBoundingClientRect();
+  navigation.style.setProperty('--nav-x', rect.left - navigation.getBoundingClientRect().left + 'px');
+  navigation.style.setProperty('--nav-w', rect.width + 'px');
+  navigation.classList.add('tracking');
 }
-panels.forEach((panel,i) => galleryControls(panel, () => villas[i]));
-galleryControls(lightbox, () => galleryVilla);
-document.addEventListener('keydown', e => {
-  if (!['ArrowLeft','ArrowRight'].includes(e.key) || e.altKey || e.metaKey || e.ctrlKey ||
-      e.target.closest('input,select,textarea,#receipt,header')) return;
-  const step = e.key === 'ArrowLeft' ? -1 : 1;
-  if (lightbox.open) movePhoto(galleryVilla, step);
-  else if (active) movePhoto(active, step);
-  else if (window.scrollY < hero.offsetHeight / 2) changeCover(step);
-  else return;
-  e.preventDefault();
-});
-$$('dialog').forEach(dialog => {
-  $('.close', dialog).addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', e => {
-    if (e.target !== dialog) return;
-    const box = dialog.getBoundingClientRect();
-    if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close();
-  });
-});
+for (const link of $$('#picker, #navigation > a')) {
+  link.addEventListener('pointerenter', () => underline(link));
+  link.addEventListener('focus', () => underline(link));
+}
+navigation.addEventListener('pointerleave', () => navigation.classList.remove('tracking'));
+navigation.addEventListener('focusout', () => navigation.classList.remove('tracking'));
+window.addEventListener('resize', () => navigation.classList.remove('tracking'));
 
 // Natural scrolling drives the camera push and the title. Sections remain ordinary anchors.
 const cap = n => Math.max(0, Math.min(1, n));
+const nativeTimeline = CSS.supports('animation-timeline: view()');
+const chapters = panels.map(panel => ({
+  layers: $$('.exposure picture, .place h2, .place .eyebrow, .facts, .scene .about, .scene .shade', panel),
+  amount: $('.villa-price span', panel),
+  entered:false
+}));
+function resetTimelines() {
+  if (nativeTimeline) return;
+  for (const chapter of chapters) {
+    chapter.animations = null;
+    chapter.progress = null;
+  }
+}
+if (!nativeTimeline) {
+  window.addEventListener('resize', resetTimelines);
+  $('#villas').addEventListener('focusout', () => { resetTimelines(); requestFrame(); });
+}
+function updateChapters(rects) {
+  const height = window.innerHeight;
+  rects.forEach((rect, i) => {
+    const chapter = chapters[i];
+    const progress = cap((height - rect.top) / (height + rect.height));
+    if (!nativeTimeline && progress !== chapter.progress) {
+      // Scrub the same CSS keyframes in engines without view timelines.
+      chapter.animations ??= chapter.layers.flatMap(layer => layer.getAnimations())
+        .filter(animation => animation.playState === 'paused');
+      chapter.progress = progress;
+      for (const animation of chapter.animations) animation.currentTime = 1000 * progress;
+    }
+    if (progress < .18 || progress > .85) chapter.entered = false;
+    if (chapter.amount && !chapter.entered && progress > .32 && progress < .62 &&
+        typeof animateFigures === 'function') {
+      chapter.entered = true;
+      animateFigures(chapter.amount);
+    }
+  });
+}
 let queued = false;
 let lastViewport;
 // A rotated screen changes the heights of all the chapters before this one.
@@ -333,9 +466,10 @@ let lastViewport;
 function preserveChapter(h) {
   const width = window.innerWidth;
   if (lastViewport && width !== lastViewport.width && (width > h) !== lastViewport.wide) {
-    const stage = lightbox.open ? $('#' + galleryVilla.slug) : lastViewport.stage;
+    const modal = $('#lightbox');
+    const stage = modal.open ? document.getElementById(modal.dataset.villa) : lastViewport.stage;
     if (stage) {
-      const offset = lightbox.open ? 0 : Math.max(-.38, Math.min(.38, lastViewport.offset));
+      const offset = modal.open ? 0 : Math.max(-.38, Math.min(.38, lastViewport.offset));
       const top = window.scrollY + stage.getBoundingClientRect().top;
       window.scrollTo({top: top + offset * h, behavior: 'instant'});
     }
@@ -356,6 +490,7 @@ function frame() {
   header.classList.toggle('solid', window.scrollY > h * .65);
   $('.hero-base').style.visibility = !motion.matches && y > h * .46 ? 'hidden' : '';
   if (motion.matches) return;
+  updateChapters(rects);
   const t = cap(y / h);
   hero.style.setProperty('--progress', t);
   hero.style.setProperty('--fade', cap(1 - t * 2.2));

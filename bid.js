@@ -25,8 +25,142 @@ for (const v of villas) {
   villa.add(new Option(`${v.name} · ${v.code}`, v.code));
 }
 
+// The real price remains one readable, selectable string. Only the temporary
+// visual layer moves, and it contains no duplicate text or intermediate values.
+function animateFigures(element, previousText = '') {
+  const current = element.textContent;
+  if (motion.matches || !current || current === previousText) return;
+  const layer = document.createElement('i');
+  layer.className = 'price-motion';
+  layer.setAttribute('aria-hidden', 'true');
+  let delay = 0;
+  let last;
+  for (let i = 0; i < current.length; i++) {
+    const digit = current[i];
+    const figure = document.createElement('i');
+    figure.dataset.glyph = digit;
+    layer.append(figure);
+    if (!/\d/.test(digit) || digit === previousText[i]) continue;
+    figure.className = 'price-digit';
+    figure.style.setProperty('--offset', digit < previousText[i] ? '-.32em' : '.32em');
+    figure.style.animationDelay = Math.min(delay, 96) + 'ms';
+    delay += 14;
+    last = figure;
+  }
+  if (!last) return;
+  last.addEventListener('animationend', () => layer.remove());
+  last.addEventListener('animationcancel', () => layer.remove());
+  $('.price-motion', element)?.remove();
+  element.append(layer);
+}
+
+function createVillaPicker() {
+  const label = villa.closest('label');
+  const picker = document.createElement('div');
+  picker.className = 'villa-picker';
+  picker.innerHTML = `
+    <button id="villa-trigger" type="button" role="combobox" aria-expanded="false"
+      aria-required="true" aria-controls="villa-options" aria-describedby="villa-error">
+      <span></span>${icon('chevron')}
+    </button>
+    <div id="villa-options" role="listbox" aria-label="Villa" hidden></div>`;
+  const trigger = $('button', picker);
+  const options = $('#villa-options', picker);
+  const items = villas.map((v, i) => {
+    const item = document.createElement('div');
+    item.id = 'option-' + v.slug;
+    item.setAttribute('role', 'option');
+    item.innerHTML = '<img alt="" loading="lazy"><span></span>' + icon('arrow');
+    $('span', item).textContent = villa.options[i + 1].label;
+    item.addEventListener('click', () => select(i));
+    options.append(item);
+    return item;
+  });
+  let cursor;
+
+  function highlight(index) {
+    cursor = Math.max(0, Math.min(items.length - 1, index));
+    items.forEach((item, i) => item.classList.toggle('highlight', i === cursor));
+    const item = items[cursor];
+    trigger.setAttribute('aria-activedescendant', item.id);
+    if (item.offsetTop < options.scrollTop) options.scrollTop = item.offsetTop;
+    else if (item.offsetTop + item.offsetHeight > options.scrollTop + options.clientHeight) {
+      options.scrollTop = item.offsetTop + item.offsetHeight - options.clientHeight;
+    }
+  }
+  function open() {
+    trigger.focus({preventScroll:true});
+    const rect = trigger.getBoundingClientRect();
+    const spaceAbove = rect.top - $('header').offsetHeight;
+    const spaceBelow = innerHeight - rect.bottom;
+    const up = spaceBelow < 240 && spaceAbove > spaceBelow;
+    options.classList.toggle('above', up);
+    options.style.maxHeight = Math.max(80, (up ? spaceAbove : spaceBelow) - 10) + 'px';
+    items.forEach((item, i) => {
+      const v = villas[i];
+      const [src, , thumb] = v.photos[photoIndex.get(v)];
+      $('img', item).src = 'assets/' + (thumb || src);
+    });
+    options.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    highlight(villa.selectedIndex - 1);
+  }
+  function close() {
+    options.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.removeAttribute('aria-activedescendant');
+  }
+  function select(index) {
+    villa.value = villas[index].code;
+    villa.dispatchEvent(new Event('change', {bubbles:true}));
+    trigger.focus({preventScroll:true});
+  }
+  function sync() {
+    close();
+    $('span', trigger).textContent = villa.selectedOptions[0].label;
+    items.forEach((item, i) => item.setAttribute('aria-selected', String(i === villa.selectedIndex - 1)));
+  }
+  trigger.addEventListener('click', () => options.hidden ? open() : close());
+  trigger.addEventListener('keydown', event => {
+    const {key} = event;
+    if (event.ctrlKey || event.metaKey) return;
+    const match = villas.findIndex(v => v.name[0].toLowerCase() === key.toLowerCase());
+    if (match < 0 && !['Enter', ' ', 'Escape', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(key)) return;
+    if (key === 'Escape' && options.hidden) return;
+    event.stopPropagation();
+    event.preventDefault();
+    if (key === 'Escape') return close();
+    if (!options.hidden && (key === 'Enter' || key === ' ')) return select(cursor);
+    const opening = options.hidden;
+    if (opening) open();
+    if (match >= 0) {
+      const start = opening ? villa.selectedIndex - 1 : cursor;
+      const next = villas.findIndex((v, i) => i > start && v.name[0].toLowerCase() === key.toLowerCase());
+      highlight(next < 0 ? match : next);
+    } else if (key === 'Home') highlight(0);
+    else if (key === 'End') highlight(items.length - 1);
+    else if (!opening) highlight(cursor + (key === 'ArrowDown' ? 1 : -1));
+  });
+  options.addEventListener('mousedown', event => event.preventDefault());
+  trigger.addEventListener('blur', close);
+  document.addEventListener('pointerdown', event => {
+    if (!options.hidden && !picker.contains(event.target)) close();
+  });
+
+  // Keep the original select as the form's source of truth.
+  villa.classList.add('sr-only');
+  villa.setAttribute('aria-hidden', 'true');
+  villa.tabIndex = -1;
+  label.htmlFor = trigger.id;
+  label.after(picker);
+  sync();
+  return {trigger, sync};
+}
+const villaPicker = createVillaPicker();
+
 function chooseVilla(code) {
   if (pending) return;
+  if (lastChoice !== code) resetHandoff();
   const v = villas.find(item => item.code === code);
   statusText.textContent = '';
   if (lastChoice && lastChoice !== code) {
@@ -38,18 +172,34 @@ function chooseVilla(code) {
     setError(amount, '');
   }
   villa.value = lastChoice = v ? code : '';
+  villaPicker.sync();
   $('#chosen').hidden = !v;
   $('#guide').hidden = !v?.openingIdr;
-  $('#guide-price').textContent = v?.openingIdr ? 'Rp ' + v.openingIdr.map(formatIDR.format).join(' – ') : '';
+  const price = $('#guide-price');
+  const previous = price.textContent;
+  price.textContent = v?.openingIdr ? 'Rp ' + v.openingIdr.map(formatIDR.format).join(' – ') : '';
+  animateFigures(price, previous);
   $('#asking-price').textContent = v ? 'Seller’s asking price Rp ' + formatIDR.format(v.askingIdr) : '';
   if (!v) return;
-  const [src,alt] = v.photos[photoIndex.get(v)];
-  $('#chosen img').src = 'assets/' + src;
-  $('#chosen img').alt = alt;
+  previewVilla(v, photoIndex.get(v));
   $('#chosen figcaption').textContent = `${v.name} · ${v.code} · ${v.tenure}${v.term ? ' · ' + v.term : ''}`;
   setError(villa, '');
 }
 
+function previewVilla(v, index) {
+  const [src,alt] = v.photos[index];
+  const image = $('#chosen img');
+  if (image.getAttribute('src') !== 'assets/' + src) {
+    image.classList.remove('resolved');
+    image.onload = () => image.classList.add('resolved');
+    image.src = 'assets/' + src;
+    image.alt = alt;
+  }
+}
+
+document.addEventListener('villa-photo', ({detail}) => {
+  if (detail.villa.code === villa.value) previewVilla(detail.villa, detail.index);
+});
 villa.addEventListener('change', () => chooseVilla(villa.value));
 $$('[data-bid],#main-bid').forEach(link => link.addEventListener('click', () => {
   const fromCover = window.scrollY < $('.hero').offsetHeight / 2;
@@ -60,6 +210,34 @@ window.addEventListener('pageshow', () => chooseVilla(villa.value));
 
 const fields = $$('input,select', form);
 const digits = () => amount.value.trim().replace(/[.,\s]/g, '');
+const wholeRupiah = /^(?:\d+|\d{1,3}([.,\s])\d{3}(?:\1\d{3})*)$/;
+
+// Regroup only existing separators that we own. Malformed paste, decimal
+// amounts and mixed units stay visible for the original validator to reject.
+let beforeEdit;
+amount.addEventListener('beforeinput', () => { beforeEdit = amount.value; });
+amount.addEventListener('input', event => {
+  const old = beforeEdit;
+  beforeEdit = undefined;
+  if (!amount.value || event.isComposing) return;
+  const editingGroup = old && /^\d{1,3}(?:\.\d{3})+$/.test(old) &&
+    (event.inputType?.startsWith('delete') || /^\d+$/.test(event.data));
+  if (!editingGroup && !wholeRupiah.test(amount.value.trim())) return;
+  const value = digits();
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) return;
+  const formatted = formatIDR.format(Number(value));
+  if (formatted === amount.value) return;
+  const offset = amount.selectionStart;
+  const right = amount.value.slice(offset).replace(/\D/g, '').length;
+  const forward = event.inputType === 'deleteContentForward';
+  amount.value = formatted;
+  let cursor = formatted.length;
+  for (let n = right; n && cursor; cursor--) {
+    if (formatted[cursor - 1] !== '.') n--;
+  }
+  if (!forward && formatted[cursor - 1] === '.') cursor--;
+  amount.setSelectionRange(cursor, cursor);
+});
 
 function validate(field) {
   const value = field.value.trim();
@@ -67,7 +245,7 @@ function validate(field) {
   if (field === amount) {
     if (!value) return 'Enter your offer amount in rupiah.';
     const raw = digits();
-    if (!/^(?:\d+|\d{1,3}([.,\s])\d{3}(?:\1\d{3})*)$/.test(value) ||
+    if (!wholeRupiah.test(value) ||
         !Number.isSafeInteger(Number(raw)) || !Number(raw)) return 'Enter a valid offer in whole rupiah.';
     if (Number(raw) < minimumOffer) return 'This offer is below the minimum. Please enter a higher amount.';
   }
@@ -82,9 +260,11 @@ function validate(field) {
 function setError(field, message) {
   field.setCustomValidity(message);
   field.setAttribute('aria-invalid', String(Boolean(message)));
+  if (field === villa) villaPicker.trigger.setAttribute('aria-invalid', String(Boolean(message)));
   const label = field.closest('label');
   label.classList.toggle('invalid', Boolean(message));
-  $('small', label).textContent = message;
+  const help = $('small', label);
+  if (help.textContent !== message) help.textContent = message;
 }
 for (const field of fields) {
   const help = $('small', field.closest('label'));
@@ -93,6 +273,7 @@ for (const field of fields) {
   field.setAttribute('aria-describedby', field === amount ? 'guide ' + help.id : help.id);
   field.addEventListener('input', () => {
     statusText.textContent = '';
+    resetHandoff();
     setError(field, '');
   });
   field.addEventListener('blur', () => {
@@ -115,6 +296,17 @@ function openDraft(offer) {
   const url = new URL('https://wa.me/6287700151000');
   url.searchParams.set('text', lines.join('\n'));
   window.open(url.href, '_blank', 'noopener,noreferrer');
+  action.textContent = 'Reopen WhatsApp';
+  $('#bid-note').textContent = 'Tap Send in WhatsApp to deliver your offer. If WhatsApp didn’t open, try again.';
+}
+
+const originalAction = action.textContent;
+const originalNote = $('#bid-note').textContent;
+$('#bid-note').setAttribute('role', 'status');
+function resetHandoff() {
+  if (endpoint || action.textContent === originalAction) return;
+  action.textContent = originalAction;
+  $('#bid-note').textContent = originalNote;
 }
 
 function showReceipt(result, offer) {
@@ -142,7 +334,7 @@ function showReceipt(result, offer) {
 function setPending(busy) {
   pending = busy;
   form.setAttribute('aria-busy', String(busy));
-  for (const control of [...fields, submit]) control.disabled = busy;
+  for (const control of [...fields, villaPicker.trigger, submit]) control.disabled = busy;
   action.textContent = busy ? 'Submitting…' : 'Submit my offer';
 }
 
@@ -197,8 +389,9 @@ form.addEventListener('submit', e => {
   fields.forEach(field => setError(field, validate(field)));
   const problem = fields.find(field => !field.validity.valid);
   if (problem) {
-    problem.focus({preventScroll:true});
-    problem.scrollIntoView({block:'center', behavior:'instant'});
+    const visible = problem === villa ? villaPicker.trigger : problem;
+    visible.focus({preventScroll:true});
+    visible.scrollIntoView({block:'center', behavior:'instant'});
     return;
   }
   const offer = {
